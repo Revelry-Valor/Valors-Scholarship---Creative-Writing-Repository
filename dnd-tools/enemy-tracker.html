@@ -1,0 +1,384 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Enemy Tracker</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a DM's working tool, calm and exact
+   IDEA a sheet of graph paper on the DM's side of the screen, inked like a dungeon map
+   PICTURE the live 5 ft grid map itself, filling the screen: walls, doors, windows, furniture, enemy tokens with dashed routes and round markers
+   COLOUR white paper, green-grey grid, black ink walls, brown doors, blue windows, red enemies
+   TYPE Alegreya Sans throughout, 800 for the title and numbers
+   LAYOUT laptop: tool strip across the top, map left, sidebar 300px right; phone: tools, map 62vh, sidebar below */
+:root{color-scheme:light dark;
+--bg:light-dark(#f2f4ef,#12161a);
+--paper:light-dark(#ffffff,#1a2026);
+--grid:light-dark(#dde6df,#26303a);
+--grid5:light-dark(#b2c5b8,#3b4a57);
+--ink:light-dark(#1a1f22,#e7ecef);
+--muted:light-dark(#5a676d,#9eabb2);
+--line:light-dark(#d3dad5,#2f3943);
+--door:light-dark(#9a5a1e,#e3a464);
+--window:light-dark(#2580c8,#6cb9ef);
+--accent:light-dark(#c8282d,#ff6a5f);
+--sel:light-dark(#7a3fd1,#b994ff);
+--soft:light-dark(#e8ece6,#232b33)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 'Alegreya Sans',system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto minmax(0,1fr)}
+.top{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));padding-top:calc(10px + env(safe-area-inset-top,0px));background:var(--paper);border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.05}
+.tools{display:flex;flex-wrap:wrap;gap:4px}
+.tb{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 11px;border:1px solid var(--line);border-radius:8px;background:var(--paper);cursor:pointer}
+.tb:hover{border-color:var(--muted)}
+.tb[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.tb kbd{font:12px/1 'Alegreya Sans',sans-serif;opacity:.6}
+.sw{width:14px;height:4px;border-radius:2px;background:currentColor}
+.undo{margin-left:auto;display:flex;gap:4px}
+#mapwrap{position:relative;overflow:hidden;touch-action:none;background:var(--paper)}
+#map{position:absolute;inset:0;display:block;cursor:crosshair}
+.status{position:absolute;left:10px;bottom:10px;right:10px;display:flex;justify-content:space-between;gap:10px;pointer-events:none;font-size:13px;color:var(--muted)}
+.status span{background:color-mix(in srgb,var(--paper) 88%,transparent);padding:3px 8px;border-radius:6px}
+.toast{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:8px 14px;border-radius:8px;font-size:14px;pointer-events:none;max-width:90%}
+aside{border-left:1px solid var(--line);overflow-y:auto;padding:16px max(16px,env(safe-area-inset-right,0px)) 24px 16px;display:flex;flex-direction:column;gap:18px}
+h2{margin:0 0 8px;font-size:16px;font-weight:800}
+.round{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.round b{font-size:44px;font-weight:800;line-height:1;letter-spacing:-.02em}
+.round small{display:block;color:var(--muted);font-size:13px}
+.btn{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--paper);cursor:pointer}
+.btn:hover{border-color:var(--muted)}
+.btn.main{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.btn.warn{color:var(--accent)}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px}
+.card label{display:block;font-size:13px;color:var(--muted);margin:8px 0 3px}
+.card input[type=text],.card input[type=number],.card select,.card textarea{width:100%;font-size:16px;padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:var(--bg)}
+.card textarea{min-height:60px;resize:vertical}
+.check{display:flex!important;align-items:center;gap:8px;color:var(--ink)!important;font-size:15px!important}
+.check input{width:18px;height:18px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:8px;align-items:end}
+.two input[type=color]{width:100%;height:38px;border:1px solid var(--line);border-radius:7px;background:var(--bg);padding:2px}
+.meta{font-size:13px;color:var(--muted);margin:8px 0}
+.empty{color:var(--muted);font-size:14px;margin:0}
+.elist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.elist button{width:100%;display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--paper);cursor:pointer}
+.elist button.on{border-color:var(--sel);box-shadow:inset 0 0 0 1px var(--sel)}
+.dot{width:14px;height:14px;border-radius:50%}
+.tag{font-size:12px;color:var(--muted);white-space:nowrap}
+.help{font-size:13px;color:var(--muted);margin:0;padding-left:18px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px;z-index:5}
+.modal .card{width:min(560px,100%)}
+.modal textarea{min-height:220px;font:13px/1.4 ui-monospace,monospace}
+@media(max-width:760px){html,body{height:auto}.app{height:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 62vh auto}aside{border-left:0;border-top:1px solid var(--line);padding-left:max(16px,env(safe-area-inset-left,0px))}.undo{margin-left:0}.tb kbd{display:none}}
+</style>
+
+<div class="app">
+  <header class="top">
+    <h1>Enemy Tracker</h1>
+    <div class="tools" id="tools" role="toolbar" aria-label="Tools"></div>
+    <div class="undo">
+      <button class="tb" id="undo" title="Undo (Ctrl+Z)">Undo</button>
+      <button class="tb" id="redo" title="Redo (Ctrl+Y)">Redo</button>
+      <button class="tb" id="fit" title="Fit map to screen (F)">Fit</button>
+    </div>
+  </header>
+  <div id="mapwrap">
+    <canvas id="map"></canvas>
+    <div class="status"><span id="hint"></span><span id="coord"></span></div>
+    <div class="toast" id="toast" hidden></div>
+  </div>
+  <aside>
+    <section>
+      <div class="round">
+        <div><small>Round</small><b id="rnum">1</b></div>
+        <button class="btn main" id="next">End round: move enemies</button>
+      </div>
+      <label class="check" style="margin-top:10px"><input type="checkbox" id="pview"> Player view (hide hidden enemies and all routes)</label>
+    </section>
+    <section><h2>Selected</h2><div id="selp"></div></section>
+    <section><h2>Enemies</h2><ul class="elist" id="elist"></ul></section>
+    <section>
+      <h2>Map</h2>
+      <div class="row">
+        <button class="btn" id="saveload">Save / load</button>
+        <button class="btn warn" id="clear">Clear map</button>
+      </div>
+      <p class="meta">Saves automatically in this browser.</p>
+    </section>
+    <section>
+      <h2>Controls</h2>
+      <ul class="help">
+        <li>Each square is 5 ft. Walls, doors and windows snap to grid corners.</li>
+        <li>Select an enemy, pick Route, then click squares to plan where it goes. Right-click removes the last stop.</li>
+        <li>R2, R3… on a route show where the enemy will be after each round at its speed.</li>
+        <li>Scroll to zoom. Drag empty space, right-drag or hold Space to pan.</li>
+        <li>Delete removes the selection. Ctrl+Z undoes.</li>
+      </ul>
+    </section>
+  </aside>
+</div>
+<div class="modal" id="modal" hidden>
+  <div class="card">
+    <h2>Save or load a map</h2>
+    <p class="meta">Copy this text somewhere safe, or download it as a file. Paste saved text back in and press Load.</p>
+    <textarea id="mtext" spellcheck="false"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="btn main" id="mload">Load this text</button>
+      <button class="btn" id="mdown">Download file</button>
+      <label class="btn" style="display:flex;align-items:center">Open file<input type="file" id="mfile" accept=".json,application/json" hidden></label>
+      <button class="btn" id="mclose" style="margin-left:auto">Close</button>
+    </div>
+    <p class="meta" id="merr"></p>
+  </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const C=$('map'),X=C.getContext('2d'),wrap=$('mapwrap');
+const KEY='dnd-enemy-tracker-v1';
+const COLORS=['#c8282d','#2a6fdb','#1f9d55','#d97706','#7c3aed','#db2777','#0f766e','#6b5b4f'];
+const TOOLS=[['select','Select','V'],['wall','Wall','W'],['door','Door','D'],['window','Window','N'],['area','Area','A'],['enemy','Enemy','E'],['route','Route','R'],['erase','Erase','X'],['pan','Pan','H']];
+const HINTS={select:'Click to select. Drag tokens or areas. Click a door to open or close it.',wall:'Drag between grid corners to draw a wall. Hold Shift for a straight line.',door:'Drag along a wall to place a door. Hold Shift for straight.',window:'Drag along a wall to place a window. Hold Shift for straight.',area:'Drag a box over squares, then name it (bed, stove, counter…).',enemy:'Click a square to place an enemy.',route:'Click squares to add stops to the selected enemy’s route. Right-click undoes a stop.',erase:'Click or drag over anything to erase it.',pan:'Drag to move around the map.'};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S,hist=[],fut=[],tool='select',sel=null,act=null,hov=null,space=false,player=false,shift=false;
+let V={ox:40,oy:40,z:30},P={};
+
+function sample(){
+  const w=(x1,y1,x2,y2,type='wall')=>({id:uid(),type,x1,y1,x2,y2,open:false});
+  const a=(name,x,y,wd,h,color='#e3b505')=>({id:uid(),name,x,y,w:wd,h,color});
+  return {round:1,
+    walls:[w(4,3,9,3),w(9,3,11,3,'window'),w(11,3,20,3),w(4,3,4,14),w(4,14,7,14),w(7,14,8,14,'door'),w(8,14,20,14),
+      w(20,3,20,7),w(20,7,20,9,'window'),w(20,9,20,14),w(12,3,12,8),w(12,8,12,9,'door'),w(12,9,12,14),
+      w(12,9,16,9),w(16,9,17,9,'door'),w(17,9,20,9),w(4,8,4,10,'window')],
+    areas:[a('Stove',5,4,1,1,'#e2572b'),a('Countertop',6,4,5,1),a('Table',7,7,3,2,'#a1745a'),a('Bed',17,4,2,3,'#5b8def'),a('Bed',14,4,2,3,'#5b8def'),a('Crates',18,12,2,2,'#8a8f5a')],
+    enemies:[
+      {id:uid(),name:'Goblin Scout',color:'#c8282d',x:2,y:10,speed:30,hidden:true,notes:'Circling round to the back door.',route:[{x:7,y:15},{x:7,y:13},{x:11,y:8},{x:12,y:8},{x:16,y:8},{x:16,y:10},{x:18,y:11}],trail:[{x:0,y:5},{x:1,y:7},{x:2,y:9}]},
+      {id:uid(),name:'Goblin Boss',color:'#7c3aed',x:23,y:2,speed:25,hidden:false,notes:'Watching through the east window.',route:[{x:23,y:8},{x:21,y:8}],trail:[]}
+    ]};
+}
+function load(){try{const t=localStorage.getItem(KEY);if(t){const s=JSON.parse(t);if(valid(s))return s}}catch(e){}return null}
+function valid(s){return s&&Array.isArray(s.walls)&&Array.isArray(s.areas)&&Array.isArray(s.enemies)}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function commit(){hist.push(JSON.stringify(S));if(hist.length>150)hist.shift();fut=[]}
+function undo(){if(!hist.length)return;fut.push(JSON.stringify(S));S=JSON.parse(hist.pop());fixSel();changed()}
+function redo(){if(!fut.length)return;hist.push(JSON.stringify(S));S=JSON.parse(fut.pop());fixSel();changed()}
+function fixSel(){if(sel&&!find(sel))sel=null}
+function changed(){save();renderSide();draw()}
+function find(s){if(!s)return null;const L=s.k==='enemy'?S.enemies:s.k==='area'?S.areas:S.walls;return L.find(o=>o.id===s.id)||null}
+const selEnemy=()=>sel&&sel.k==='enemy'?find(sel):null;
+function remove(s){const L=s.k==='enemy'?'enemies':s.k==='area'?'areas':'walls';S[L]=S[L].filter(o=>o.id!==s.id);if(sel&&sel.id===s.id)sel=null}
+
+const toW=(sx,sy)=>({x:(sx-V.ox)/V.z,y:(sy-V.oy)/V.z});
+const toS=(x,y)=>[x*V.z+V.ox,y*V.z+V.oy];
+function steps(a,b){const o=[];let x=a.x,y=a.y;while(x!==b.x||y!==b.y){x+=Math.sign(b.x-x);y+=Math.sign(b.y-y);o.push({x,y})}return o}
+function expand(e){const path=[],ends=[];let c={x:e.x,y:e.y};e.route.forEach(w=>{steps(c,w).forEach(p=>path.push(p));ends.push(path.length);c=w});return{path,ends}}
+function segDist(p,s){const dx=s.x2-s.x1,dy=s.y2-s.y1,L=dx*dx+dy*dy;let t=L?((p.x-s.x1)*dx+(p.y-s.y1)*dy)/L:0;t=Math.max(0,Math.min(1,t));return Math.hypot(p.x-s.x1-t*dx,p.y-s.y1-t*dy)}
+function hexA(h,a){const n=parseInt(h.slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`}
+function initials(n){const w=n.trim().split(/\s+/);const last=w[w.length-1];if(w.length>1&&/^\d+$/.test(last))return (w[0][0]||'?').toUpperCase()+last;return ((w[0]||'?')[0]+(w[1]?w[1][0]:'')).toUpperCase()}
+
+function palette(){const p=document.createElement('span');document.body.appendChild(p);
+  ['paper','grid','grid5','ink','muted','door','window','accent','sel'].forEach(k=>{p.style.color=`var(--${k})`;P[k]=getComputedStyle(p).color});p.remove()}
+
+function hit(w){
+  for(let i=S.enemies.length-1;i>=0;i--){const e=S.enemies[i];if(player&&e.hidden)continue;if(Math.hypot(w.x-e.x-.5,w.y-e.y-.5)<.46)return{k:'enemy',id:e.id}}
+  let best=null,bd=.3;S.walls.forEach(s=>{const d=segDist(w,s)-(s.type==='wall'?0:.06);if(d<bd){bd=d;best={k:'seg',id:s.id}}});if(best)return best;
+  let ba=null,bs=1e9;S.areas.forEach(a=>{if(w.x>=a.x&&w.x<=a.x+a.w&&w.y>=a.y&&w.y<=a.y+a.h&&a.w*a.h<bs){bs=a.w*a.h;ba={k:'area',id:a.id}}});return ba;
+}
+
+function line(ax,ay,bx,by){X.beginPath();X.moveTo(ax,ay);X.lineTo(bx,by);X.stroke()}
+function label(t,x,y,size,color,weight=700,align='center'){X.font=`${weight} ${size}px 'Alegreya Sans',sans-serif`;X.textAlign=align;X.textBaseline='middle';X.lineJoin='round';X.strokeStyle=P.paper;X.lineWidth=4;X.strokeText(t,x,y);X.fillStyle=color;X.fillText(t,x,y)}
+function drawSeg(s,selected,preview){
+  const z=V.z,[ax,ay]=toS(s.x1,s.y1),[bx,by]=toS(s.x2,s.y2),wl=Math.max(3,z*.16);
+  if(selected){X.lineCap='round';X.strokeStyle=P.sel;X.lineWidth=wl+8;line(ax,ay,bx,by)}
+  X.globalAlpha=preview?.6:1;
+  if(s.type==='wall'){X.lineCap='round';X.strokeStyle=P.ink;X.lineWidth=wl;line(ax,ay,bx,by)}
+  else if(s.type==='window'){X.lineCap='butt';X.strokeStyle=P.ink;X.lineWidth=wl+2;line(ax,ay,bx,by);X.strokeStyle=P.paper;X.lineWidth=wl-1;line(ax,ay,bx,by);X.strokeStyle=P.window;X.lineWidth=Math.max(1.5,z*.06);line(ax,ay,bx,by)}
+  else{X.lineCap='butt';
+    if(!s.open){X.strokeStyle=P.door;X.lineWidth=wl+3;line(ax,ay,bx,by);X.strokeStyle=P.paper;X.lineWidth=1.5;const mx=(ax+bx)/2,my=(ay+by)/2,dx=(bx-ax),dy=(by-ay),L=Math.hypot(dx,dy)||1,nx=-dy/L*(wl/2+1),ny=dx/L*(wl/2+1);line(mx-nx,my-ny,mx+nx,my+ny)}
+    else{const dx=bx-ax,dy=by-ay,L=Math.hypot(dx,dy),px=-dy,py=dx,a0=Math.atan2(dy,dx);
+      X.strokeStyle=P.door;X.lineWidth=Math.max(1,z*.04);X.setLineDash([3,3]);X.beginPath();X.arc(ax,ay,L,a0,a0+Math.PI/2);X.stroke();X.setLineDash([]);
+      X.lineWidth=Math.max(3,z*.12);X.lineCap='round';line(ax,ay,ax+px,ay+py);
+      X.fillStyle=P.ink;[[ax,ay],[bx,by]].forEach(([x,y])=>{X.beginPath();X.arc(x,y,wl/2,0,7);X.fill()})}}
+  X.globalAlpha=1;
+}
+
+function draw(){
+  const dpr=window.devicePixelRatio||1,W=wrap.clientWidth,H=wrap.clientHeight;
+  if(C.width!==Math.round(W*dpr)||C.height!==Math.round(H*dpr)){C.width=Math.round(W*dpr);C.height=Math.round(H*dpr);C.style.width=W+'px';C.style.height=H+'px'}
+  X.setTransform(dpr,0,0,dpr,0,0);X.fillStyle=P.paper;X.fillRect(0,0,W,H);
+  const z=V.z;
+  S.areas.forEach(a=>{const[x,y]=toS(a.x,a.y);X.fillStyle=hexA(a.color,.3);X.fillRect(x,y,a.w*z,a.h*z)});
+  const x0=Math.floor(-V.ox/z),x1=Math.ceil((W-V.ox)/z),y0=Math.floor(-V.oy/z),y1=Math.ceil((H-V.oy)/z);X.lineWidth=1;
+  for(let pass=0;pass<2;pass++){X.strokeStyle=pass?P.grid5:P.grid;X.beginPath();
+    for(let x=x0;x<=x1;x++){if((x%5===0)!==!!pass)continue;const sx=Math.round(x*z+V.ox)+.5;X.moveTo(sx,0);X.lineTo(sx,H)}
+    for(let y=y0;y<=y1;y++){if((y%5===0)!==!!pass)continue;const sy=Math.round(y*z+V.oy)+.5;X.moveTo(0,sy);X.lineTo(W,sy)}X.stroke()}
+  S.areas.forEach(a=>{const[x,y]=toS(a.x,a.y),on=sel&&sel.id===a.id;X.strokeStyle=on?P.sel:a.color;X.lineWidth=on?3:1.5;X.strokeRect(x+.5,y+.5,a.w*z-1,a.h*z-1);
+    if(z>=14){const fs=Math.max(11,Math.min(15,z*.42));X.save();X.beginPath();X.rect(x,y,a.w*z,a.h*z);X.clip();label(a.name,x+4,y+fs*.75,fs,P.ink,700,'left');X.restore()}});
+  const shown=S.enemies.filter(e=>!(player&&e.hidden));
+  shown.forEach(e=>{if(!e.trail.length)return;X.strokeStyle=hexA(e.color,.35);X.lineWidth=Math.max(2,z*.08);X.lineJoin='round';X.setLineDash([]);X.beginPath();e.trail.concat([{x:e.x,y:e.y}]).forEach((p,i)=>{const[x,y]=toS(p.x+.5,p.y+.5);i?X.lineTo(x,y):X.moveTo(x,y)});X.stroke();
+    X.fillStyle=hexA(e.color,.35);e.trail.forEach(p=>{const[x,y]=toS(p.x+.5,p.y+.5);X.beginPath();X.arc(x,y,Math.max(2,z*.08),0,7);X.fill()})});
+  if(!player)S.enemies.forEach(e=>{if(!e.route.length)return;const{path}=expand(e),on=sel&&sel.id===e.id;
+    X.globalAlpha=on?1:.7;X.strokeStyle=e.color;X.lineWidth=Math.max(2,z*.09);X.setLineDash([z*.25,z*.18]);X.lineJoin='round';X.beginPath();
+    [{x:e.x,y:e.y}].concat(path).forEach((p,i)=>{const[x,y]=toS(p.x+.5,p.y+.5);i?X.lineTo(x,y):X.moveTo(x,y)});X.stroke();X.setLineDash([]);
+    e.route.forEach(p=>{const[x,y]=toS(p.x+.5,p.y+.5);X.fillStyle=e.color;X.beginPath();X.arc(x,y,Math.max(2.5,z*.1),0,7);X.fill()});
+    const per=Math.floor(e.speed/5);
+    if(per>0)for(let k=per,j=1;k<=path.length;k+=per,j++){const p=path[k-1],[x,y]=toS(p.x+.5,p.y+.5);X.strokeStyle=e.color;X.lineWidth=2;X.setLineDash([3,3]);X.beginPath();X.arc(x,y,z*.4,0,7);X.stroke();X.setLineDash([]);if(z>=16)label('R'+(S.round+j),x,y,Math.max(11,z*.36),e.color,800)}
+    const end=path[path.length-1];if(end&&z>=16){const[x,y]=toS(end.x+.5,end.y+1.05);label(path.length*5+' ft',x,y,12,e.color,700)}
+    X.globalAlpha=1});
+  S.walls.filter(s=>s.type==='wall').forEach(s=>drawSeg(s,sel&&sel.id===s.id));
+  S.walls.filter(s=>s.type!=='wall').forEach(s=>drawSeg(s,sel&&sel.id===s.id));
+  shown.forEach(e=>{const[cx,cy]=toS(e.x+.5,e.y+.5),r=z*.4,on=sel&&sel.id===e.id;
+    if(on){X.strokeStyle=P.sel;X.lineWidth=3;X.beginPath();X.arc(cx,cy,r+4,0,7);X.stroke()}
+    X.globalAlpha=e.hidden?.62:1;X.fillStyle=e.color;X.beginPath();X.arc(cx,cy,r,0,7);X.fill();
+    X.strokeStyle=e.hidden?P.ink:'#fff';X.lineWidth=2;if(e.hidden)X.setLineDash([4,3]);X.stroke();X.setLineDash([]);X.globalAlpha=1;
+    X.font=`800 ${Math.max(8,r*.8)}px 'Alegreya Sans',sans-serif`;X.textAlign='center';X.textBaseline='middle';X.fillStyle='#fff';X.fillText(initials(e.name),cx,cy+1);
+    if(z>=20)label(e.name+(e.hidden?' (hidden)':''),cx,cy-r-9,12,P.ink,700)});
+  if(act&&act.k==='seg'&&(act.x1!==act.x2||act.y1!==act.y2)){drawSeg({type:tool,x1:act.x1,y1:act.y1,x2:act.x2,y2:act.y2},false,true);const[x,y]=toS((act.x1+act.x2)/2,(act.y1+act.y2)/2);label(Math.round(Math.hypot(act.x2-act.x1,act.y2-act.y1)*5)+' ft',x,y-14,13,P.ink)}
+  if(act&&act.k==='area'){const r=norm(act),[x,y]=toS(r.x,r.y);X.fillStyle=hexA('#e3b505',.25);X.fillRect(x,y,r.w*z,r.h*z);X.strokeStyle=P.sel;X.lineWidth=2;X.setLineDash([5,4]);X.strokeRect(x,y,r.w*z,r.h*z);X.setLineDash([]);label(`${r.w*5} × ${r.h*5} ft`,x+r.w*z/2,y+r.h*z/2,13,P.ink)}
+  if(hov&&!act){if(['wall','door','window'].includes(tool)){const[x,y]=toS(Math.round(hov.x),Math.round(hov.y));X.fillStyle=P.sel;X.beginPath();X.arc(x,y,4,0,7);X.fill()}
+    else if(['area','enemy','route'].includes(tool)){const[x,y]=toS(Math.floor(hov.x),Math.floor(hov.y));X.strokeStyle=P.sel;X.lineWidth=2;X.strokeRect(x+1,y+1,z-2,z-2)}}
+}
+function norm(a){return{x:Math.min(a.x1,a.x2),y:Math.min(a.y1,a.y2),w:Math.abs(a.x2-a.x1)+1,h:Math.abs(a.y2-a.y1)+1}}
+
+let tt;function flash(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2600)}
+function pos(ev){const r=C.getBoundingClientRect();return[ev.clientX-r.left,ev.clientY-r.top]}
+C.addEventListener('contextmenu',e=>e.preventDefault());
+C.addEventListener('pointerdown',ev=>{
+  C.setPointerCapture(ev.pointerId);const[sx,sy]=pos(ev),w=toW(sx,sy),gx=Math.round(w.x),gy=Math.round(w.y),cx=Math.floor(w.x),cy=Math.floor(w.y);
+  const pan=()=>{act={k:'pan',sx,sy,ox:V.ox,oy:V.oy,moved:false,right:ev.button===2}};
+  if(ev.button===1||ev.button===2||tool==='pan'||space){pan();return}
+  if(ev.button!==0)return;
+  if(tool==='wall'||tool==='door'||tool==='window')act={k:'seg',x1:gx,y1:gy,x2:gx,y2:gy};
+  else if(tool==='area')act={k:'area',x1:cx,y1:cy,x2:cx,y2:cy};
+  else if(tool==='enemy'){commit();const n=S.enemies.length;const e={id:uid(),name:'Enemy '+(n+1),color:COLORS[n%COLORS.length],x:cx,y:cy,speed:30,hidden:true,notes:'',route:[],trail:[]};S.enemies.push(e);sel={k:'enemy',id:e.id};changed();focusName()}
+  else if(tool==='route'){const h=hit(w);if(h&&h.k==='enemy'&&(!sel||sel.id!==h.id)){sel=h;renderSide();draw();return}
+    const e=selEnemy();if(!e){flash('Select an enemy first, then click squares to plan its route.');return}
+    commit();e.route.push({x:cx,y:cy});changed()}
+  else if(tool==='erase'){act={k:'erase',done:false};eraseAt(w)}
+  else{const h=hit(w);sel=h;
+    if(h&&h.k==='enemy'){const e=find(h);act={k:'moveE',e,start:{x:e.x,y:e.y},snap:JSON.stringify(S),moved:false}}
+    else if(h&&h.k==='area'){const a=find(h);act={k:'moveA',a,sx:cx,sy:cy,ax:a.x,ay:a.y,snap:JSON.stringify(S),moved:false}}
+    else if(h&&h.k==='seg')act={k:'seg1',s:find(h),sx,sy};
+    else pan();
+    renderSide();draw()}
+});
+function eraseAt(w){const h=hit(w);if(!h)return;if(!act.done){commit();act.done=true}remove(h);changed()}
+C.addEventListener('pointermove',ev=>{
+  const[sx,sy]=pos(ev),w=toW(sx,sy);hov=w;
+  $('coord').textContent=`${Math.floor(w.x)*5} ft, ${Math.floor(w.y)*5} ft`;
+  if(act){
+    if(act.k==='pan'){const dx=sx-act.sx,dy=sy-act.sy;if(Math.abs(dx)+Math.abs(dy)>3)act.moved=true;V.ox=act.ox+dx;V.oy=act.oy+dy}
+    else if(act.k==='seg'){let gx=Math.round(w.x),gy=Math.round(w.y);if(ev.shiftKey){if(Math.abs(gx-act.x1)>Math.abs(gy-act.y1))gy=act.y1;else gx=act.x1}act.x2=gx;act.y2=gy}
+    else if(act.k==='area'){act.x2=Math.floor(w.x);act.y2=Math.floor(w.y)}
+    else if(act.k==='moveE'){const cx=Math.floor(w.x),cy=Math.floor(w.y);if(cx!==act.e.x||cy!==act.e.y){if(!act.moved){hist.push(act.snap);fut=[];act.moved=true}act.e.x=cx;act.e.y=cy}}
+    else if(act.k==='moveA'){const dx=Math.floor(w.x)-act.sx,dy=Math.floor(w.y)-act.sy;if((dx||dy)&&!act.moved){hist.push(act.snap);fut=[];act.moved=true}act.a.x=act.ax+dx;act.a.y=act.ay+dy}
+    else if(act.k==='erase')eraseAt(w);
+  }
+  draw();
+});
+C.addEventListener('pointerleave',()=>{hov=null;if(!act)draw()});
+function up(){
+  if(!act)return;const a=act;act=null;
+  if(a.k==='seg'&&(a.x1!==a.x2||a.y1!==a.y2)){commit();const s={id:uid(),type:tool,x1:a.x1,y1:a.y1,x2:a.x2,y2:a.y2,open:false};S.walls.push(s);changed();return}
+  if(a.k==='area'){const r=norm(a);commit();const ar={id:uid(),name:'Area',color:'#e3b505',...r};S.areas.push(ar);sel={k:'area',id:ar.id};changed();focusName();return}
+  if(a.k==='seg1'&&a.s.type==='door'){commit();a.s.open=!a.s.open;changed();return}
+  if(a.k==='pan'&&a.right&&!a.moved&&tool==='route'){const e=selEnemy();if(e&&e.route.length){commit();e.route.pop();changed();return}}
+  if(a.k==='moveE'&&a.moved){a.e.trail.push(a.start);changed();return}
+  if(a.k==='moveA'&&a.moved){changed();return}
+  draw();
+}
+C.addEventListener('pointerup',up);C.addEventListener('pointercancel',up);
+C.addEventListener('wheel',ev=>{ev.preventDefault();const[sx,sy]=pos(ev),w=toW(sx,sy);V.z=Math.max(8,Math.min(120,V.z*Math.exp(-ev.deltaY*.0015)));V.ox=sx-w.x*V.z;V.oy=sy-w.y*V.z;draw()},{passive:false});
+
+function fit(){const xs=[],ys=[];S.walls.forEach(s=>{xs.push(s.x1,s.x2);ys.push(s.y1,s.y2)});S.areas.forEach(a=>{xs.push(a.x,a.x+a.w);ys.push(a.y,a.y+a.h)});
+  S.enemies.forEach(e=>{xs.push(e.x,e.x+1);ys.push(e.y,e.y+1);e.route.forEach(p=>{xs.push(p.x,p.x+1);ys.push(p.y,p.y+1)})});
+  const W=wrap.clientWidth,H=wrap.clientHeight;if(!xs.length){V={ox:20,oy:20,z:30};draw();return}
+  const mnx=Math.min(...xs)-1,mxx=Math.max(...xs)+1,mny=Math.min(...ys)-1,mxy=Math.max(...ys)+2;
+  V.z=Math.max(8,Math.min(60,Math.min(W/(mxx-mnx),(H-30)/(mxy-mny))));V.ox=(W-(mxx-mnx)*V.z)/2-mnx*V.z;V.oy=(H-30-(mxy-mny)*V.z)/2-mny*V.z;draw()}
+
+function setTool(t){tool=t;document.querySelectorAll('.tools .tb').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));$('hint').textContent=HINTS[t];C.style.cursor=t==='pan'?'grab':t==='select'?'default':'crosshair';draw()}
+$('tools').innerHTML=TOOLS.map(([t,n,k])=>{const sw=t==='wall'?'<i class="sw"></i>':t==='door'?'<i class="sw" style="color:var(--door)"></i>':t==='window'?'<i class="sw" style="color:var(--window)"></i>':'';return `<button class="tb" data-t="${t}" title="${n} (${k})">${sw}${n} <kbd>${k}</kbd></button>`}).join('');
+$('tools').addEventListener('click',e=>{const b=e.target.closest('.tb');if(b)setTool(b.dataset.t)});
+
+function nextRound(){commit();S.enemies.forEach(e=>{const per=Math.floor(e.speed/5);if(per<1||!e.route.length)return;const{path,ends}=expand(e);const n=Math.min(per,path.length);if(!n)return;
+  e.trail.push({x:e.x,y:e.y});path.slice(0,n-1).forEach(p=>e.trail.push(p));e.x=path[n-1].x;e.y=path[n-1].y;e.route=e.route.filter((w,k)=>ends[k]>n);if(e.trail.length>300)e.trail.splice(0,e.trail.length-300)});
+  S.round++;changed()}
+
+function focusName(){setTimeout(()=>{const f=$('f-name');if(f){f.focus();f.select()}},0)}
+function renderList(){
+  $('rnum').textContent=S.round;
+  $('elist').innerHTML=S.enemies.length?S.enemies.map(e=>{const ft=expand(e).path.length*5;return `<li><button data-id="${esc(e.id)}" class="${sel&&sel.id===e.id?'on':''}"><i class="dot" style="background:${esc(e.color)}"></i><span>${esc(e.name)}</span><span class="tag">${e.hidden?'hidden':'seen'}${ft?' · '+ft+' ft to go':''}</span></button></li>`}).join(''):'<li class="empty">No enemies yet. Pick Enemy and click the map.</li>';
+}
+$('elist').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;sel={k:'enemy',id:b.dataset.id};renderSide();draw()});
+function renderSide(){
+  renderList();const o=find(sel),p=$('selp');
+  if(!o){p.innerHTML='<p class="empty">Nothing selected. Use Select and click a token, area, wall, door or window.</p>';return}
+  if(sel.k==='enemy'){const{path}=expand(o),per=Math.floor(o.speed/5),rounds=per?Math.ceil(path.length/per):0;
+    p.innerHTML=`<div class="card"><div class="two"><div><label for="f-name">Name</label><input type="text" id="f-name" value="${esc(o.name)}"></div><div><label for="f-color">Colour</label><input type="color" id="f-color" value="${esc(o.color)}"></div></div>
+    <label for="f-speed">Speed (ft per round)</label><input type="number" id="f-speed" min="0" step="5" value="${o.speed}">
+    <label class="check" style="margin-top:10px"><input type="checkbox" id="f-hidden" ${o.hidden?'checked':''}> Hidden from players</label>
+    <label for="f-notes">Notes</label><textarea id="f-notes">${esc(o.notes||'')}</textarea>
+    <p class="meta">${o.route.length?`Route: ${o.route.length} stop${o.route.length>1?'s':''}, ${path.length*5} ft. Arrives end of round ${S.round+rounds-1>=S.round?S.round+rounds-1:S.round}${rounds?'':' (speed is 0)'}.`:'No route. Pick Route (R) and click squares to plan one.'}<br>Square ${String.fromCharCode(65+((o.x%26)+26)%26)}${o.y+1} · ${o.x*5} ft, ${o.y*5} ft</p>
+    <div class="row"><button class="btn" id="f-route">Plan route</button><button class="btn" id="f-croute">Clear route</button><button class="btn" id="f-ctrail">Clear trail</button><button class="btn warn" id="f-del">Delete</button></div></div>`;
+    bind('f-name','name');bind('f-color','color');bind('f-notes','notes');bind('f-speed','speed',v=>Math.max(0,+v||0));
+    $('f-hidden').onchange=e=>{commit();o.hidden=e.target.checked;changed()};
+    $('f-route').onclick=()=>setTool('route');
+    $('f-croute').onclick=()=>{commit();o.route=[];changed()};$('f-ctrail').onclick=()=>{commit();o.trail=[];changed()};
+  }else if(sel.k==='area'){
+    p.innerHTML=`<div class="card"><div class="two"><div><label for="f-name">Name</label><input type="text" id="f-name" value="${esc(o.name)}"></div><div><label for="f-color">Colour</label><input type="color" id="f-color" value="${esc(o.color)}"></div></div>
+    <p class="meta">${o.w*5} × ${o.h*5} ft. Drag it with Select to move it.</p><div class="row"><button class="btn warn" id="f-del">Delete</button></div></div>`;
+    bind('f-name','name');bind('f-color','color');
+  }else{
+    p.innerHTML=`<div class="card"><label for="f-type">Type</label><select id="f-type">${['wall','door','window'].map(t=>`<option ${o.type===t?'selected':''}>${t}</option>`).join('')}</select>
+    ${o.type==='door'?`<label class="check" style="margin-top:10px"><input type="checkbox" id="f-open" ${o.open?'checked':''}> Open</label>`:''}
+    <p class="meta">${Math.round(Math.hypot(o.x2-o.x1,o.y2-o.y1)*5)} ft long.</p><div class="row"><button class="btn warn" id="f-del">Delete</button></div></div>`;
+    $('f-type').onchange=e=>{commit();o.type=e.target.value;changed()};
+    if($('f-open'))$('f-open').onchange=e=>{commit();o.open=e.target.checked;changed()};
+  }
+  $('f-del').onclick=()=>{commit();remove(sel);changed()};
+  function bind(id,key,f=v=>v){const el=$(id);el.addEventListener('focus',()=>commit());el.addEventListener('input',()=>{o[key]=f(el.value);save();renderList();draw()});el.addEventListener('change',()=>renderSide())}
+}
+
+$('next').onclick=nextRound;$('undo').onclick=undo;$('redo').onclick=redo;$('fit').onclick=fit;
+$('pview').onchange=e=>{player=e.target.checked;if(player&&selEnemy()&&selEnemy().hidden)sel=null;renderSide();draw()};
+let armed=false;$('clear').onclick=()=>{const b=$('clear');if(!armed){armed=true;b.textContent='Click again to clear';setTimeout(()=>{armed=false;b.textContent='Clear map'},3000);return}
+  armed=false;b.textContent='Clear map';commit();S={round:1,walls:[],areas:[],enemies:[]};sel=null;changed();flash('Map cleared. Ctrl+Z brings it back.')};
+const M=$('modal');
+$('saveload').onclick=()=>{$('mtext').value=JSON.stringify(S,null,1);$('merr').textContent='';M.hidden=false};
+$('mclose').onclick=()=>M.hidden=true;M.addEventListener('click',e=>{if(e.target===M)M.hidden=true});
+function loadText(t){try{const s=JSON.parse(t);if(!valid(s))throw 0;s.round=s.round||1;commit();S=s;sel=null;changed();fit();M.hidden=true;flash('Map loaded.')}catch(e){$('merr').textContent='That text is not a saved map from this tracker.'}}
+$('mload').onclick=()=>loadText($('mtext').value);
+$('mfile').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(loadText);e.target.value=''};
+$('mdown').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='enemy-map.json';document.body.appendChild(a);a.click();a.remove()}catch(e){}$('merr').textContent='If no file appeared, copy the text above instead.'};
+
+addEventListener('keydown',e=>{
+  if(e.target.closest('input,textarea,select')||!M.hidden)return;
+  const k=e.key.toLowerCase();
+  if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();e.shiftKey?redo():undo();return}
+  if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();redo();return}
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(k===' '){space=true;C.style.cursor='grab';e.preventDefault();return}
+  if((k==='delete'||k==='backspace')&&sel){e.preventDefault();commit();remove(sel);changed();return}
+  if(k==='escape'){act=null;sel=null;renderSide();draw();return}
+  if(k==='f'){fit();return}
+  const t=TOOLS.find(x=>x[2].toLowerCase()===k);if(t)setTool(t[0]);
+});
+addEventListener('keyup',e=>{if(e.key===' '){space=false;setTool(tool)}});
+
+S=load()||sample();
+palette();
+const mq=matchMedia('(prefers-color-scheme: dark)');const repaint=()=>{palette();draw()};
+mq.addEventListener&&mq.addEventListener('change',repaint);new MutationObserver(repaint).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','class']});
+const ro=new ResizeObserver(()=>draw());ro.observe(wrap);
+setTool('select');renderSide();fit();
+document.fonts&&document.fonts.ready.then(()=>draw());
+}
+</script>
