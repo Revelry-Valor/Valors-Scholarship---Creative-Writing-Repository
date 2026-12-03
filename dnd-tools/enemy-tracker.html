@@ -6,11 +6,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday: a DM's working tool, calm and exact
-   IDEA a sheet of graph paper on the DM's side of the screen, inked like a dungeon map
-   PICTURE the live 5 ft grid map itself, filling the screen: walls, doors, windows, furniture, enemy tokens with dashed routes and round markers
-   COLOUR white paper, green-grey grid, black ink walls, brown doors, blue windows, red enemies
+   IDEA a sheet of graph paper on the DM's side of the screen, inked like a dungeon map, with an initiative card beside it
+   PICTURE the live 5 ft grid map: walls, doors, windows, furniture, ducts, camera cones, tokens with routes and round markers
+   COLOUR white paper, green-grey grid, black ink walls, brown doors, blue windows, teal ducts, magenta cameras, red enemies
    TYPE Alegreya Sans throughout, 800 for the title and numbers
-   LAYOUT laptop: tool strip across the top, map left, sidebar 300px right; phone: tools, map 62vh, sidebar below */
+   LAYOUT laptop: tool strip across the top, map left, tabbed sidebar 350px right; phone: tools, map 62vh, sidebar below */
 :root{color-scheme:light dark;
 --bg:light-dark(#f2f4ef,#12161a);
 --paper:light-dark(#ffffff,#1a2026);
@@ -21,8 +21,10 @@
 --line:light-dark(#d3dad5,#2f3943);
 --door:light-dark(#9a5a1e,#e3a464);
 --window:light-dark(#2580c8,#6cb9ef);
+--duct:light-dark(#2f7f7a,#5cc2ba);
 --accent:light-dark(#c8282d,#ff6a5f);
 --sel:light-dark(#7a3fd1,#b994ff);
+--now:light-dark(#e0a100,#ffc83d);
 --soft:light-dark(#e8ece6,#232b33)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
@@ -31,22 +33,27 @@
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.45 'Alegreya Sans',system-ui,sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
-.app{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto minmax(0,1fr)}
-.top{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));padding-top:calc(10px + env(safe-area-inset-top,0px));background:var(--paper);border-bottom:1px solid var(--line)}
+.app{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 350px;grid-template-rows:auto minmax(0,1fr)}
+.top{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));padding-top:calc(10px + env(safe-area-inset-top,0px));background:var(--paper);border-bottom:1px solid var(--line)}
 h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.05}
-.tools{display:flex;flex-wrap:wrap;gap:4px}
-.tb{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 11px;border:1px solid var(--line);border-radius:8px;background:var(--paper);cursor:pointer}
+.tools{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.tools .gap{width:1px;height:26px;background:var(--line);margin:0 4px}
+.tb{display:flex;align-items:center;gap:6px;min-height:38px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);cursor:pointer}
 .tb:hover{border-color:var(--muted)}
 .tb[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
-.tb kbd{font:12px/1 'Alegreya Sans',sans-serif;opacity:.6}
 .sw{width:14px;height:4px;border-radius:2px;background:currentColor}
+.ic{width:12px;height:12px;background:currentColor}
 .undo{margin-left:auto;display:flex;gap:4px}
 #mapwrap{position:relative;overflow:hidden;touch-action:none;background:var(--paper)}
 #map{position:absolute;inset:0;display:block;cursor:crosshair}
 .status{position:absolute;left:10px;bottom:10px;right:10px;display:flex;justify-content:space-between;gap:10px;pointer-events:none;font-size:13px;color:var(--muted)}
 .status span{background:color-mix(in srgb,var(--paper) 88%,transparent);padding:3px 8px;border-radius:6px}
 .toast{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:8px 14px;border-radius:8px;font-size:14px;pointer-events:none;max-width:90%}
-aside{border-left:1px solid var(--line);overflow-y:auto;padding:16px max(16px,env(safe-area-inset-right,0px)) 24px 16px;display:flex;flex-direction:column;gap:18px}
+aside{border-left:1px solid var(--line);overflow-y:auto;display:flex;flex-direction:column}
+.tabs{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--bg);border-bottom:1px solid var(--line)}
+.tabs button{min-height:44px;border:0;background:none;cursor:pointer;font-weight:700;color:var(--muted);border-bottom:3px solid transparent}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent)}
+.pane{padding:14px max(16px,env(safe-area-inset-right,0px)) 24px 16px;display:flex;flex-direction:column;gap:16px}
 h2{margin:0 0 8px;font-size:16px;font-weight:800}
 .round{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .round b{font-size:44px;font-weight:800;line-height:1;letter-spacing:-.02em}
@@ -59,23 +66,47 @@ h2{margin:0 0 8px;font-size:16px;font-weight:800}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px}
 .card label{display:block;font-size:13px;color:var(--muted);margin:8px 0 3px}
 .card input[type=text],.card input[type=number],.card select,.card textarea{width:100%;font-size:16px;padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:var(--bg)}
+.card input[type=range]{width:100%;accent-color:var(--sel)}
 .card textarea{min-height:60px;resize:vertical}
 .check{display:flex!important;align-items:center;gap:8px;color:var(--ink)!important;font-size:15px!important}
 .check input{width:18px;height:18px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:8px;align-items:end}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 8px}
 .two input[type=color]{width:100%;height:38px;border:1px solid var(--line);border-radius:7px;background:var(--bg);padding:2px}
 .meta{font-size:13px;color:var(--muted);margin:8px 0}
 .empty{color:var(--muted);font-size:14px;margin:0}
-.elist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
-.elist button{width:100%;display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--paper);cursor:pointer}
-.elist button.on{border-color:var(--sel);box-shadow:inset 0 0 0 1px var(--sel)}
-.dot{width:14px;height:14px;border-radius:50%}
+.left{font-size:13px;color:var(--muted);margin:0}
+.tlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.trow{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.trow.cur{border-color:var(--now);box-shadow:inset 0 0 0 2px var(--now)}
+.trow.sel{outline:2px solid var(--sel);outline-offset:1px}
+.trow.done{opacity:.5;filter:grayscale(1)}
+.tl1{display:grid;grid-template-columns:46px 16px minmax(0,1fr) auto auto;gap:8px;align-items:center}
+.tl1 .init{width:46px;font-size:16px;font-weight:800;text-align:center;padding:4px 2px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+.nm{border:0;background:none;padding:0;text-align:left;font-weight:700;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tok{width:14px;height:14px;border-radius:50%}
+.tok.pc{border-radius:3px}
+.tok.npc{border-radius:2px;transform:rotate(45deg) scale(.85)}
 .tag{font-size:12px;color:var(--muted);white-space:nowrap}
+.tag.now{color:var(--ink);background:var(--now);padding:1px 6px;border-radius:4px;font-weight:700}
+.donebtn{min-height:32px;padding:0 10px;border-radius:7px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:13px;font-weight:700}
+.donebtn[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.tl2{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:13px;padding-left:54px}
+.hp{display:flex;align-items:center;gap:3px}
+.hp input{width:44px;font-size:15px;text-align:center;padding:3px 2px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+.mini{width:26px;height:26px;border-radius:6px;border:1px solid var(--line);background:var(--bg);cursor:pointer;padding:0;line-height:1}
+.boxes{display:flex;align-items:center;gap:3px}
+.box{width:22px;height:22px;border-radius:5px;border:2px solid var(--muted);background:none;cursor:pointer;padding:0}
+.box.b{border-radius:50%}
+.box[aria-pressed=true]{background:var(--ink);border-color:var(--ink)}
+.mv{white-space:nowrap;font-weight:700}
+.mv.over{color:var(--accent)}
+.hpz{color:var(--accent);font-weight:700}
 .help{font-size:13px;color:var(--muted);margin:0;padding-left:18px}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px;z-index:5}
 .modal .card{width:min(560px,100%)}
 .modal textarea{min-height:220px;font:13px/1.4 ui-monospace,monospace}
-@media(max-width:760px){html,body{height:auto}.app{height:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 62vh auto}aside{border-left:0;border-top:1px solid var(--line);padding-left:max(16px,env(safe-area-inset-left,0px))}.undo{margin-left:0}.tb kbd{display:none}}
+@media(max-width:760px){html,body{height:auto}.app{height:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 62vh auto}aside{border-left:0;border-top:1px solid var(--line)}.pane{padding-left:max(16px,env(safe-area-inset-left,0px))}.undo{margin-left:0}.tools .gap{display:none}}
 </style>
 
 <div class="app">
@@ -94,44 +125,55 @@ h2{margin:0 0 8px;font-size:16px;font-weight:800}
     <div class="toast" id="toast" hidden></div>
   </div>
   <aside>
-    <section>
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="turns">Turns</button>
+      <button role="tab" data-tab="details">Details</button>
+      <button role="tab" data-tab="map">Map</button>
+    </nav>
+    <div class="pane" id="p-turns">
       <div class="round">
         <div><small>Round</small><b id="rnum">1</b></div>
-        <button class="btn main" id="next">End round: move enemies</button>
+        <button class="btn main" id="next" title="Next turn (T)">Next turn</button>
+        <button class="btn" id="newround">New round</button>
       </div>
-      <label class="check" style="margin-top:10px"><input type="checkbox" id="pview"> Player view (hide hidden enemies and all routes)</label>
-    </section>
-    <section><h2>Selected</h2><div id="selp"></div></section>
-    <section><h2>Enemies</h2><ul class="elist" id="elist"></ul></section>
-    <section>
-      <h2>Map</h2>
-      <div class="row">
-        <button class="btn" id="saveload">Save / load</button>
-        <button class="btn warn" id="clear">Clear map</button>
-      </div>
-      <p class="meta">Saves automatically in this browser.</p>
-    </section>
-    <section>
-      <h2>Controls</h2>
-      <ul class="help">
-        <li>Each square is 5 ft. Walls, doors and windows snap to grid corners.</li>
-        <li>Select an enemy, pick Route, then click squares to plan where it goes. Right-click removes the last stop.</li>
-        <li>R2, R3… on a route show where the enemy will be after each round at its speed.</li>
-        <li>Scroll to zoom. Drag empty space, right-drag or hold Space to pan.</li>
-        <li>Delete removes the selection. Ctrl+Z undoes.</li>
-      </ul>
-    </section>
+      <p class="left" id="left"></p>
+      <ul class="tlist" id="tlist"></ul>
+      <p class="meta">Squares are actions, circles are bonus actions. Click one to mark it used. Turn order follows the initiative numbers on the left.</p>
+    </div>
+    <div class="pane" id="p-details" hidden><div id="selp"></div></div>
+    <div class="pane" id="p-map" hidden>
+      <label class="check"><input type="checkbox" id="pview"> Player view (hides routes and anything marked hidden: enemies, cameras, ducts)</label>
+      <section>
+        <h2>Save</h2>
+        <div class="row">
+          <button class="btn" id="saveload">Save / load</button>
+          <button class="btn warn" id="clear">Clear map</button>
+        </div>
+        <p class="meta">Saves automatically in this browser.</p>
+      </section>
+      <section>
+        <h2>Controls</h2>
+        <ul class="help">
+          <li>Each square is 5 ft. Walls, doors and windows snap to grid corners.</li>
+          <li>Duct: click squares to lay the duct, click the last square again (or press Enter) to finish. The ends are drawn as vents.</li>
+          <li>Camera: click to place. Set its range, field of view and facing in Details, or drag the purple handle to aim it. Walls and closed doors block its view.</li>
+          <li>Dragging a token counts every square it crosses toward its movement this turn, and ticks off route stops it reaches.</li>
+          <li>Route: select a token, pick Route, click squares. R markers show where it ends this turn and each round after.</li>
+          <li>Scroll to zoom. Drag empty space, right-drag or hold Space to pan. Delete removes the selection. Ctrl+Z undoes. T is next turn.</li>
+        </ul>
+      </section>
+    </div>
   </aside>
 </div>
 <div class="modal" id="modal" hidden>
   <div class="card">
     <h2>Save or load a map</h2>
-    <p class="meta">Copy this text somewhere safe, or download it as a file. Paste saved text back in and press Load.</p>
+    <p class="meta">Copy this text somewhere safe. To load, paste saved text here or open a saved .json file, then press Load.</p>
     <textarea id="mtext" spellcheck="false"></textarea>
     <div class="row" style="margin-top:10px">
       <button class="btn main" id="mload">Load this text</button>
-      <button class="btn" id="mdown">Download file</button>
-      <label class="btn" style="display:flex;align-items:center">Open file<input type="file" id="mfile" accept=".json,application/json" hidden></label>
+      <button class="btn" id="mcopy">Copy</button>
+      <label class="btn" style="display:flex;align-items:center">Open file<input type="file" id="mfile" accept=".json,application/json,text/plain" hidden></label>
       <button class="btn" id="mclose" style="margin-left:auto">Close</button>
     </div>
     <p class="meta" id="merr"></p>
@@ -143,53 +185,73 @@ h2{margin:0 0 8px;font-size:16px;font-weight:800}
 const $=id=>document.getElementById(id);
 const C=$('map'),X=C.getContext('2d'),wrap=$('mapwrap');
 const KEY='dnd-enemy-tracker-v1';
-const COLORS=['#c8282d','#2a6fdb','#1f9d55','#d97706','#7c3aed','#db2777','#0f766e','#6b5b4f'];
-const TOOLS=[['select','Select','V'],['wall','Wall','W'],['door','Door','D'],['window','Window','N'],['area','Area','A'],['enemy','Enemy','E'],['route','Route','R'],['erase','Erase','X'],['pan','Pan','H']];
-const HINTS={select:'Click to select. Drag tokens or areas. Click a door to open or close it.',wall:'Drag between grid corners to draw a wall. Hold Shift for a straight line.',door:'Drag along a wall to place a door. Hold Shift for straight.',window:'Drag along a wall to place a window. Hold Shift for straight.',area:'Drag a box over squares, then name it (bed, stove, counter…).',enemy:'Click a square to place an enemy.',route:'Click squares to add stops to the selected enemy’s route. Right-click undoes a stop.',erase:'Click or drag over anything to erase it.',pan:'Drag to move around the map.'};
+const PAL={enemy:['#c8282d','#7c3aed','#db2777','#6b5b4f','#b45309'],pc:['#2a6fdb','#1f9d55','#0891b2','#4f46e5','#65a30d'],npc:['#d97706','#a16207','#0f766e']};
+const SIDE={enemy:'Enemy',pc:'Player',npc:'NPC'};
+const TOOLS=[['select','Select','V'],0,['wall','Wall','W'],['door','Door','D'],['window','Window','N'],['area','Area','A'],['duct','Duct','U'],['camera','Camera','C'],0,['enemy','Enemy','E'],['pc','Player','P'],['npc','NPC','O'],0,['route','Route','R'],['erase','Erase','X'],['pan','Pan','H']];
+const HINTS={select:'Click to select. Drag tokens, areas or cameras. Click a door to open or close it.',wall:'Drag between grid corners to draw a wall. Hold Shift for a straight line.',door:'Drag along a wall to place a door. Hold Shift for straight.',window:'Drag along a wall to place a window. Hold Shift for straight.',area:'Drag a box over squares, then name it (bed, stove, counter…).',duct:'Click squares to lay a duct. Click the last square again or press Enter to finish, Esc to cancel.',camera:'Click a square to place a camera.',enemy:'Click a square to place an enemy.',pc:'Click a square to place a player character.',npc:'Click a square to place an NPC.',route:'Click squares to add stops to the selected token’s route. Right-click undoes a stop.',erase:'Click or drag over anything to erase it.',pan:'Drag to move around the map.'};
+const LISTS={cr:'cr',area:'areas',seg:'walls',duct:'ducts',cam:'cams'};
 const uid=()=>Math.random().toString(36).slice(2,9);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let S,hist=[],fut=[],tool='select',sel=null,act=null,hov=null,space=false,player=false,shift=false;
+const cheb=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
+let S,hist=[],fut=[],tool='select',sel=null,act=null,hov=null,space=false,player=false,duct=null,tab='turns';
 let V={ox:40,oy:40,z:30},P={};
 
+function crDefaults(side){return{side,name:SIDE[side],color:PAL[side][0],speed:30,hidden:side==='enemy',notes:'',route:[],trail:[],hp:10,hpMax:10,act:1,bon:1,usedA:0,usedB:0,moved:0,done:false,init:10}}
+function mkCr(side,x,y,o={}){return{...crDefaults(side),id:uid(),x,y,...o}}
 function sample(){
   const w=(x1,y1,x2,y2,type='wall')=>({id:uid(),type,x1,y1,x2,y2,open:false});
   const a=(name,x,y,wd,h,color='#e3b505')=>({id:uid(),name,x,y,w:wd,h,color});
-  return {round:1,
-    walls:[w(4,3,9,3),w(9,3,11,3,'window'),w(11,3,20,3),w(4,3,4,14),w(4,14,7,14),w(7,14,8,14,'door'),w(8,14,20,14),
-      w(20,3,20,7),w(20,7,20,9,'window'),w(20,9,20,14),w(12,3,12,8),w(12,8,12,9,'door'),w(12,9,12,14),
-      w(12,9,16,9),w(16,9,17,9,'door'),w(17,9,20,9),w(4,8,4,10,'window')],
+  const scout=mkCr('enemy',3,12,{name:'Goblin Scout',hp:7,hpMax:7,init:14,moved:10,notes:'Circling round to the back door.',route:[{x:7,y:15},{x:7,y:13},{x:11,y:8},{x:12,y:8},{x:16,y:8},{x:16,y:10},{x:18,y:11}],trail:[{x:0,y:5},{x:1,y:7},{x:2,y:9},{x:2,y:10},{x:3,y:11}]});
+  return {v:2,round:2,turn:scout.id,
+    walls:[w(4,3,9,3),w(9,3,11,3,'window'),w(11,3,20,3),w(4,3,4,8),w(4,8,4,10,'window'),w(4,10,4,14),w(4,14,7,14),w(7,14,8,14,'door'),w(8,14,20,14),
+      w(20,3,20,7),w(20,7,20,9,'window'),w(20,9,20,14),w(12,3,12,8),w(12,8,12,9,'door'),w(12,9,12,14),w(12,9,16,9),w(16,9,17,9,'door'),w(17,9,20,9)],
     areas:[a('Stove',5,4,1,1,'#e2572b'),a('Countertop',6,4,5,1),a('Table',7,7,3,2,'#a1745a'),a('Bed',17,4,2,3,'#5b8def'),a('Bed',14,4,2,3,'#5b8def'),a('Crates',18,12,2,2,'#8a8f5a')],
-    enemies:[
-      {id:uid(),name:'Goblin Scout',color:'#c8282d',x:2,y:10,speed:30,hidden:true,notes:'Circling round to the back door.',route:[{x:7,y:15},{x:7,y:13},{x:11,y:8},{x:12,y:8},{x:16,y:8},{x:16,y:10},{x:18,y:11}],trail:[{x:0,y:5},{x:1,y:7},{x:2,y:9}]},
-      {id:uid(),name:'Goblin Boss',color:'#7c3aed',x:23,y:2,speed:25,hidden:false,notes:'Watching through the east window.',route:[{x:23,y:8},{x:21,y:8}],trail:[]}
-    ]};
+    ducts:[{id:uid(),name:'Air duct',pts:[{x:10,y:6},{x:13,y:6},{x:13,y:11},{x:17,y:11}],notes:'Small creatures only. Vent grates are loose.',hidden:true}],
+    cams:[{id:uid(),name:'Kitchen camera',x:11,y:4,dir:225,fov:90,range:40,color:'#d6127e',hidden:true},{id:uid(),name:'Yard camera',x:21,y:15,dir:270,fov:100,range:45,color:'#d6127e',hidden:true}],
+    cr:[scout,
+      mkCr('enemy',23,2,{name:'Goblin Boss',color:'#7c3aed',speed:25,hidden:false,hp:21,hpMax:21,init:9,notes:'Watching through the east window.',route:[{x:23,y:8},{x:21,y:8}]}),
+      mkCr('pc',7,16,{name:'Thorin',hp:28,hpMax:34,init:18,usedA:1,moved:30,done:true,trail:[{x:7,y:20},{x:7,y:19},{x:7,y:18},{x:7,y:17}]}),
+      mkCr('pc',9,17,{name:'Lyra',color:'#1f9d55',hp:18,hpMax:22,init:15,bon:1}),
+      mkCr('pc',5,17,{name:'Pip',color:'#0891b2',speed:25,hp:15,hpMax:19,init:12}),
+      mkCr('npc',14,8,{name:'Mara the innkeeper',hp:4,hpMax:4,init:5,act:1,bon:0,notes:'Hiding in the bedroom.'})]};
 }
-function load(){try{const t=localStorage.getItem(KEY);if(t){const s=JSON.parse(t);if(valid(s))return s}}catch(e){}return null}
-function valid(s){return s&&Array.isArray(s.walls)&&Array.isArray(s.areas)&&Array.isArray(s.enemies)}
+function valid(s){return s&&Array.isArray(s.walls)&&Array.isArray(s.areas)&&Array.isArray(s.cr)}
+function migrate(s){if(!s||typeof s!=='object')return null;
+  if(Array.isArray(s.enemies)&&!s.cr){s.cr=s.enemies.map(e=>({...crDefaults('enemy'),...e,side:'enemy'}));delete s.enemies}
+  if(!valid(s))return null;s.ducts=s.ducts||[];s.cams=s.cams||[];s.cr=s.cr.map(c=>({...crDefaults(c.side||'enemy'),...c}));s.round=s.round||1;if(s.turn===undefined)s.turn=null;s.v=2;return s}
+function load(){try{const t=localStorage.getItem(KEY);if(t)return migrate(JSON.parse(t))}catch(e){}return null}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function commit(){hist.push(JSON.stringify(S));if(hist.length>150)hist.shift();fut=[]}
 function undo(){if(!hist.length)return;fut.push(JSON.stringify(S));S=JSON.parse(hist.pop());fixSel();changed()}
 function redo(){if(!fut.length)return;hist.push(JSON.stringify(S));S=JSON.parse(fut.pop());fixSel();changed()}
 function fixSel(){if(sel&&!find(sel))sel=null}
 function changed(){save();renderSide();draw()}
-function find(s){if(!s)return null;const L=s.k==='enemy'?S.enemies:s.k==='area'?S.areas:S.walls;return L.find(o=>o.id===s.id)||null}
-const selEnemy=()=>sel&&sel.k==='enemy'?find(sel):null;
-function remove(s){const L=s.k==='enemy'?'enemies':s.k==='area'?'areas':'walls';S[L]=S[L].filter(o=>o.id!==s.id);if(sel&&sel.id===s.id)sel=null}
+function find(s){if(!s)return null;return S[LISTS[s.k]].find(o=>o.id===s.id)||null}
+const selCr=()=>sel&&sel.k==='cr'?find(sel):null;
+function remove(s){const L=LISTS[s.k];S[L]=S[L].filter(o=>o.id!==s.id);if(sel&&sel.id===s.id)sel=null;if(S.turn===s.id)S.turn=null}
+const shownObj=o=>!(player&&o.hidden);
 
 const toW=(sx,sy)=>({x:(sx-V.ox)/V.z,y:(sy-V.oy)/V.z});
 const toS=(x,y)=>[x*V.z+V.ox,y*V.z+V.oy];
 function steps(a,b){const o=[];let x=a.x,y=a.y;while(x!==b.x||y!==b.y){x+=Math.sign(b.x-x);y+=Math.sign(b.y-y);o.push({x,y})}return o}
-function expand(e){const path=[],ends=[];let c={x:e.x,y:e.y};e.route.forEach(w=>{steps(c,w).forEach(p=>path.push(p));ends.push(path.length);c=w});return{path,ends}}
+function expand(c){const path=[];let p={x:c.x,y:c.y};c.route.forEach(w=>{steps(p,w).forEach(q=>path.push(q));p=w});return path}
 function segDist(p,s){const dx=s.x2-s.x1,dy=s.y2-s.y1,L=dx*dx+dy*dy;let t=L?((p.x-s.x1)*dx+(p.y-s.y1)*dy)/L:0;t=Math.max(0,Math.min(1,t));return Math.hypot(p.x-s.x1-t*dx,p.y-s.y1-t*dy)}
-function hexA(h,a){const n=parseInt(h.slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`}
+function hexA(h,a){const n=parseInt(String(h).slice(1),16)||0;return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`}
 function initials(n){const w=n.trim().split(/\s+/);const last=w[w.length-1];if(w.length>1&&/^\d+$/.test(last))return (w[0][0]||'?').toUpperCase()+last;return ((w[0]||'?')[0]+(w[1]?w[1][0]:'')).toUpperCase()}
+function order(){return S.cr.slice().sort((a,b)=>(b.init-a.init)||((b.side==='pc')-(a.side==='pc'))||a.name.localeCompare(b.name))}
+function consume(c){const i=c.route.findIndex(w=>w.x===c.x&&w.y===c.y);if(i>=0)c.route.splice(0,i+1)}
+function walk(c,path){path.forEach(p=>{c.trail.push({x:c.x,y:c.y});c.moved+=cheb(c,p)*5;c.x=p.x;c.y=p.y;consume(c)});if(c.trail.length>300)c.trail.splice(0,c.trail.length-300)}
 
 function palette(){const p=document.createElement('span');document.body.appendChild(p);
-  ['paper','grid','grid5','ink','muted','door','window','accent','sel'].forEach(k=>{p.style.color=`var(--${k})`;P[k]=getComputedStyle(p).color});p.remove()}
+  ['paper','grid','grid5','ink','muted','door','window','duct','accent','sel','now'].forEach(k=>{p.style.color=`var(--${k})`;P[k]=getComputedStyle(p).color});p.remove()}
 
+function camHandle(c){const a=(c.dir-90)*Math.PI/180;return{x:c.x+.5+Math.cos(a)*1.4,y:c.y+.5+Math.sin(a)*1.4}}
 function hit(w){
-  for(let i=S.enemies.length-1;i>=0;i--){const e=S.enemies[i];if(player&&e.hidden)continue;if(Math.hypot(w.x-e.x-.5,w.y-e.y-.5)<.46)return{k:'enemy',id:e.id}}
+  const sc=sel&&sel.k==='cam'&&find(sel);if(sc){const h=camHandle(sc);if(Math.hypot(w.x-h.x,w.y-h.y)<.35)return{k:'aim',id:sc.id}}
+  for(let i=S.cr.length-1;i>=0;i--){const c=S.cr[i];if(!shownObj(c))continue;if(Math.hypot(w.x-c.x-.5,w.y-c.y-.5)<.46)return{k:'cr',id:c.id}}
+  for(const c of S.cams){if(shownObj(c)&&Math.hypot(w.x-c.x-.5,w.y-c.y-.5)<.38)return{k:'cam',id:c.id}}
   let best=null,bd=.3;S.walls.forEach(s=>{const d=segDist(w,s)-(s.type==='wall'?0:.06);if(d<bd){bd=d;best={k:'seg',id:s.id}}});if(best)return best;
+  for(const d of S.ducts){if(!shownObj(d))continue;for(let i=1;i<d.pts.length;i++){const a=d.pts[i-1],b=d.pts[i];if(segDist({x:w.x-.5,y:w.y-.5},{x1:a.x,y1:a.y,x2:b.x,y2:b.y})<.3)return{k:'duct',id:d.id}}}
   let ba=null,bs=1e9;S.areas.forEach(a=>{if(w.x>=a.x&&w.x<=a.x+a.w&&w.y>=a.y&&w.y<=a.y+a.h&&a.w*a.h<bs){bs=a.w*a.h;ba={k:'area',id:a.id}}});return ba;
 }
 
@@ -202,13 +264,44 @@ function drawSeg(s,selected,preview){
   if(s.type==='wall'){X.lineCap='round';X.strokeStyle=P.ink;X.lineWidth=wl;line(ax,ay,bx,by)}
   else if(s.type==='window'){X.lineCap='butt';X.strokeStyle=P.ink;X.lineWidth=wl+2;line(ax,ay,bx,by);X.strokeStyle=P.paper;X.lineWidth=wl-1;line(ax,ay,bx,by);X.strokeStyle=P.window;X.lineWidth=Math.max(1.5,z*.06);line(ax,ay,bx,by)}
   else{X.lineCap='butt';
-    if(!s.open){X.strokeStyle=P.door;X.lineWidth=wl+3;line(ax,ay,bx,by);X.strokeStyle=P.paper;X.lineWidth=1.5;const mx=(ax+bx)/2,my=(ay+by)/2,dx=(bx-ax),dy=(by-ay),L=Math.hypot(dx,dy)||1,nx=-dy/L*(wl/2+1),ny=dx/L*(wl/2+1);line(mx-nx,my-ny,mx+nx,my+ny)}
-    else{const dx=bx-ax,dy=by-ay,L=Math.hypot(dx,dy),px=-dy,py=dx,a0=Math.atan2(dy,dx);
+    if(!s.open){X.strokeStyle=P.door;X.lineWidth=wl+3;line(ax,ay,bx,by);X.strokeStyle=P.paper;X.lineWidth=1.5;const mx=(ax+bx)/2,my=(ay+by)/2,dx=bx-ax,dy=by-ay,L=Math.hypot(dx,dy)||1,nx=-dy/L*(wl/2+1),ny=dx/L*(wl/2+1);line(mx-nx,my-ny,mx+nx,my+ny)}
+    else{const dx=bx-ax,dy=by-ay,L=Math.hypot(dx,dy),a0=Math.atan2(dy,dx);
       X.strokeStyle=P.door;X.lineWidth=Math.max(1,z*.04);X.setLineDash([3,3]);X.beginPath();X.arc(ax,ay,L,a0,a0+Math.PI/2);X.stroke();X.setLineDash([]);
-      X.lineWidth=Math.max(3,z*.12);X.lineCap='round';line(ax,ay,ax+px,ay+py);
+      X.lineWidth=Math.max(3,z*.12);X.lineCap='round';line(ax,ay,ax-dy,ay+dx);
       X.fillStyle=P.ink;[[ax,ay],[bx,by]].forEach(([x,y])=>{X.beginPath();X.arc(x,y,wl/2,0,7);X.fill()})}}
   X.globalAlpha=1;
 }
+function drawDuct(d,on,prev){
+  if(d.pts.length<1)return;const z=V.z,pts=d.pts.map(p=>toS(p.x+.5,p.y+.5));
+  const path=()=>{X.beginPath();pts.forEach(([x,y],i)=>i?X.lineTo(x,y):X.moveTo(x,y))};
+  X.lineCap='round';X.lineJoin='round';
+  if(on){X.strokeStyle=P.sel;X.lineWidth=z*.5+6;path();X.stroke()}
+  X.globalAlpha=prev?.6:1;
+  X.strokeStyle=P.duct;X.globalAlpha*=.3;X.lineWidth=z*.5;path();X.stroke();X.globalAlpha=prev?.6:1;
+  X.lineWidth=1.5;X.setLineDash([z*.2,z*.15]);path();X.stroke();X.setLineDash([]);
+  const ends=pts.length>1?[pts[0],pts[pts.length-1]]:[pts[0]];
+  ends.forEach(([x,y])=>{const r=z*.3;X.fillStyle=P.paper;X.strokeStyle=P.duct;X.lineWidth=2;X.fillRect(x-r,y-r,2*r,2*r);X.strokeRect(x-r,y-r,2*r,2*r);X.lineWidth=1;for(let k=-1;k<=1;k++)line(x-r*.65,y+k*r*.45,x+r*.65,y+k*r*.45)});
+  if(d.name&&z>=16&&!prev){const[x,y]=pts[0];label(d.name,x,y-z*.55,12,P.duct)}
+  X.globalAlpha=1;
+}
+function camView(c){
+  const cx=c.x+.5,cy=c.y+.5,R=Math.max(.5,c.range/5),f=Math.max(5,Math.min(360,c.fov)),a0=(c.dir-90-f/2)*Math.PI/180,n=Math.max(16,Math.ceil(f/1.5));
+  const blk=S.walls.filter(s=>s.type==='wall'||(s.type==='door'&&!s.open)),pts=[];
+  for(let i=0;i<=n;i++){const a=a0+f*Math.PI/180*i/n,dx=Math.cos(a),dy=Math.sin(a);let t=R;
+    blk.forEach(s=>{const sx=s.x2-s.x1,sy=s.y2-s.y1,den=dx*sy-dy*sx;if(Math.abs(den)<1e-9)return;const qx=s.x1-cx,qy=s.y1-cy,tt=(qx*sy-qy*sx)/den,u=(qx*dy-qy*dx)/den;if(tt>1e-6&&u>=-1e-9&&u<=1+1e-9&&tt<t)t=tt});
+    pts.push(toS(cx+dx*t,cy+dy*t))}
+  return{pts,full:f>=360,c:toS(cx,cy)}
+}
+function drawCamCone(c){const v=camView(c);X.beginPath();if(!v.full)X.moveTo(v.c[0],v.c[1]);v.pts.forEach(([x,y],i)=>(i||v.full)?X.lineTo(x,y):(v.full?X.moveTo(x,y):X.lineTo(x,y)));X.closePath();X.fillStyle=hexA(c.color,.14);X.fill();X.strokeStyle=hexA(c.color,.6);X.lineWidth=1;X.setLineDash([4,3]);X.stroke();X.setLineDash([])}
+function drawCam(c,on){
+  const z=V.z,[x,y]=toS(c.x+.5,c.y+.5),a=(c.dir-90)*Math.PI/180,s=Math.max(6,z*.2);
+  if(on){X.strokeStyle=P.sel;X.lineWidth=2;X.beginPath();X.arc(x,y,s*1.9,0,7);X.stroke();const h=camHandle(c),[hx,hy]=toS(h.x,h.y);X.setLineDash([3,3]);line(x,y,hx,hy);X.setLineDash([]);X.fillStyle=P.sel;X.beginPath();X.arc(hx,hy,7,0,7);X.fill()}
+  X.save();X.translate(x,y);X.rotate(a);X.globalAlpha=c.hidden?.75:1;X.fillStyle=P.ink;X.fillRect(-s,-s*.65,s*1.5,s*1.3);
+  X.beginPath();X.moveTo(s*.5,-s*.3);X.lineTo(s*1.2,-s*.75);X.lineTo(s*1.2,s*.75);X.lineTo(s*.5,s*.3);X.closePath();X.fill();
+  X.fillStyle=c.color;X.beginPath();X.arc(-s*.45,0,s*.28,0,7);X.fill();X.restore();X.globalAlpha=1;
+  if(z>=22)label(c.name,x,y+s*1.6+6,11,c.color)
+}
+function tokenPath(side,cx,cy,r){X.beginPath();if(side==='pc'){const k=r*.9;X.roundRect?X.roundRect(cx-k,cy-k,2*k,2*k,r*.3):X.rect(cx-k,cy-k,2*k,2*k)}else if(side==='npc'){X.moveTo(cx,cy-r*1.1);X.lineTo(cx+r*1.1,cy);X.lineTo(cx,cy+r*1.1);X.lineTo(cx-r*1.1,cy);X.closePath()}else X.arc(cx,cy,r,0,7)}
 
 function draw(){
   const dpr=window.devicePixelRatio||1,W=wrap.clientWidth,H=wrap.clientHeight;
@@ -222,31 +315,41 @@ function draw(){
     for(let y=y0;y<=y1;y++){if((y%5===0)!==!!pass)continue;const sy=Math.round(y*z+V.oy)+.5;X.moveTo(0,sy);X.lineTo(W,sy)}X.stroke()}
   S.areas.forEach(a=>{const[x,y]=toS(a.x,a.y),on=sel&&sel.id===a.id;X.strokeStyle=on?P.sel:a.color;X.lineWidth=on?3:1.5;X.strokeRect(x+.5,y+.5,a.w*z-1,a.h*z-1);
     if(z>=14){const fs=Math.max(11,Math.min(15,z*.42));X.save();X.beginPath();X.rect(x,y,a.w*z,a.h*z);X.clip();label(a.name,x+4,y+fs*.75,fs,P.ink,700,'left');X.restore()}});
-  const shown=S.enemies.filter(e=>!(player&&e.hidden));
-  shown.forEach(e=>{if(!e.trail.length)return;X.strokeStyle=hexA(e.color,.35);X.lineWidth=Math.max(2,z*.08);X.lineJoin='round';X.setLineDash([]);X.beginPath();e.trail.concat([{x:e.x,y:e.y}]).forEach((p,i)=>{const[x,y]=toS(p.x+.5,p.y+.5);i?X.lineTo(x,y):X.moveTo(x,y)});X.stroke();
-    X.fillStyle=hexA(e.color,.35);e.trail.forEach(p=>{const[x,y]=toS(p.x+.5,p.y+.5);X.beginPath();X.arc(x,y,Math.max(2,z*.08),0,7);X.fill()})});
-  if(!player)S.enemies.forEach(e=>{if(!e.route.length)return;const{path}=expand(e),on=sel&&sel.id===e.id;
-    X.globalAlpha=on?1:.7;X.strokeStyle=e.color;X.lineWidth=Math.max(2,z*.09);X.setLineDash([z*.25,z*.18]);X.lineJoin='round';X.beginPath();
-    [{x:e.x,y:e.y}].concat(path).forEach((p,i)=>{const[x,y]=toS(p.x+.5,p.y+.5);i?X.lineTo(x,y):X.moveTo(x,y)});X.stroke();X.setLineDash([]);
-    e.route.forEach(p=>{const[x,y]=toS(p.x+.5,p.y+.5);X.fillStyle=e.color;X.beginPath();X.arc(x,y,Math.max(2.5,z*.1),0,7);X.fill()});
-    const per=Math.floor(e.speed/5);
-    if(per>0)for(let k=per,j=1;k<=path.length;k+=per,j++){const p=path[k-1],[x,y]=toS(p.x+.5,p.y+.5);X.strokeStyle=e.color;X.lineWidth=2;X.setLineDash([3,3]);X.beginPath();X.arc(x,y,z*.4,0,7);X.stroke();X.setLineDash([]);if(z>=16)label('R'+(S.round+j),x,y,Math.max(11,z*.36),e.color,800)}
-    const end=path[path.length-1];if(end&&z>=16){const[x,y]=toS(end.x+.5,end.y+1.05);label(path.length*5+' ft',x,y,12,e.color,700)}
+  S.ducts.forEach(d=>{if(shownObj(d))drawDuct(d,sel&&sel.id===d.id)});
+  S.cams.forEach(c=>{if(shownObj(c))drawCamCone(c)});
+  const shown=S.cr.filter(shownObj);
+  shown.forEach(c=>{if(!c.trail.length)return;X.strokeStyle=hexA(c.color,.35);X.lineWidth=Math.max(2,z*.08);X.lineJoin='round';X.beginPath();c.trail.concat([{x:c.x,y:c.y}]).forEach((p,i)=>{const[x,y]=toS(p.x+.5,p.y+.5);i?X.lineTo(x,y):X.moveTo(x,y)});X.stroke();
+    X.fillStyle=hexA(c.color,.35);c.trail.forEach(p=>{const[x,y]=toS(p.x+.5,p.y+.5);X.beginPath();X.arc(x,y,Math.max(2,z*.08),0,7);X.fill()})});
+  if(!player)S.cr.forEach(c=>{if(!c.route.length)return;const path=expand(c),on=sel&&sel.id===c.id;
+    X.globalAlpha=on?1:.7;X.strokeStyle=c.color;X.lineWidth=Math.max(2,z*.09);X.setLineDash([z*.25,z*.18]);X.lineJoin='round';X.beginPath();
+    [{x:c.x,y:c.y}].concat(path).forEach((p,i)=>{const[x,y]=toS(p.x+.5,p.y+.5);i?X.lineTo(x,y):X.moveTo(x,y)});X.stroke();X.setLineDash([]);
+    c.route.forEach(p=>{const[x,y]=toS(p.x+.5,p.y+.5);X.fillStyle=c.color;X.beginPath();X.arc(x,y,Math.max(2.5,z*.1),0,7);X.fill()});
+    const per=Math.floor(c.speed/5),left=c.done?0:Math.max(0,Math.floor((c.speed-c.moved)/5));
+    const marks=[];if(left>0)marks.push([left,S.round]);if(per>0)for(let k=left+per,j=1;k<=path.length+per-1&&j<60;k+=per,j++)marks.push([Math.min(k,path.length),S.round+j]);
+    marks.forEach(([k,r])=>{if(k<1||k>path.length)return;const p=path[k-1],[x,y]=toS(p.x+.5,p.y+.5);X.strokeStyle=c.color;X.lineWidth=2;X.setLineDash([3,3]);X.beginPath();X.arc(x,y,z*.4,0,7);X.stroke();X.setLineDash([]);if(z>=16)label('R'+r,x,y,Math.max(11,z*.36),c.color,800)});
+    const end=path[path.length-1];if(end&&z>=16){const[x,y]=toS(end.x+.5,end.y+1.05);label(path.length*5+' ft',x,y,12,c.color,700)}
     X.globalAlpha=1});
   S.walls.filter(s=>s.type==='wall').forEach(s=>drawSeg(s,sel&&sel.id===s.id));
   S.walls.filter(s=>s.type!=='wall').forEach(s=>drawSeg(s,sel&&sel.id===s.id));
-  shown.forEach(e=>{const[cx,cy]=toS(e.x+.5,e.y+.5),r=z*.4,on=sel&&sel.id===e.id;
-    if(on){X.strokeStyle=P.sel;X.lineWidth=3;X.beginPath();X.arc(cx,cy,r+4,0,7);X.stroke()}
-    X.globalAlpha=e.hidden?.62:1;X.fillStyle=e.color;X.beginPath();X.arc(cx,cy,r,0,7);X.fill();
-    X.strokeStyle=e.hidden?P.ink:'#fff';X.lineWidth=2;if(e.hidden)X.setLineDash([4,3]);X.stroke();X.setLineDash([]);X.globalAlpha=1;
-    X.font=`800 ${Math.max(8,r*.8)}px 'Alegreya Sans',sans-serif`;X.textAlign='center';X.textBaseline='middle';X.fillStyle='#fff';X.fillText(initials(e.name),cx,cy+1);
-    if(z>=20)label(e.name+(e.hidden?' (hidden)':''),cx,cy-r-9,12,P.ink,700)});
+  S.cams.forEach(c=>{if(shownObj(c))drawCam(c,sel&&sel.id===c.id)});
+  shown.forEach(c=>{const[cx,cy]=toS(c.x+.5,c.y+.5),r=z*.4,on=sel&&sel.id===c.id,cur=S.turn===c.id;
+    if(cur){X.strokeStyle=P.now;X.lineWidth=4;tokenPath(c.side,cx,cy,r+6);X.stroke()}
+    if(on){X.strokeStyle=P.sel;X.lineWidth=3;tokenPath(c.side,cx,cy,r+3);X.stroke()}
+    X.globalAlpha=c.hidden?.62:1;X.fillStyle=c.done?P.muted:c.color;tokenPath(c.side,cx,cy,r);X.fill();
+    X.strokeStyle=c.hidden?P.ink:'#fff';X.lineWidth=2;if(c.hidden)X.setLineDash([4,3]);X.stroke();X.setLineDash([]);X.globalAlpha=1;
+    X.font=`800 ${Math.max(8,r*.8)}px 'Alegreya Sans',sans-serif`;X.textAlign='center';X.textBaseline='middle';X.fillStyle='#fff';X.fillText(initials(c.name),cx,cy+1);
+    if(c.hpMax>0&&z>=14){const bw=z*.8,f=Math.max(0,Math.min(1,c.hp/c.hpMax));X.fillStyle=hexA('#000000',.25);X.fillRect(cx-bw/2,cy+r+3,bw,4);X.fillStyle=f>.5?'#1f9d55':f>.25?'#d97706':'#c8282d';X.fillRect(cx-bw/2,cy+r+3,bw*f,4)}
+    if(z>=20)label(c.name+(c.hidden?' (hidden)':''),cx,cy-r-9,12,c.done?P.muted:P.ink,700);
+    if(c.moved>0&&z>=16)label(`${c.moved}/${c.speed} ft`,cx,cy+r+15,11,c.moved>c.speed?P.accent:P.muted,700)});
   if(act&&act.k==='seg'&&(act.x1!==act.x2||act.y1!==act.y2)){drawSeg({type:tool,x1:act.x1,y1:act.y1,x2:act.x2,y2:act.y2},false,true);const[x,y]=toS((act.x1+act.x2)/2,(act.y1+act.y2)/2);label(Math.round(Math.hypot(act.x2-act.x1,act.y2-act.y1)*5)+' ft',x,y-14,13,P.ink)}
   if(act&&act.k==='area'){const r=norm(act),[x,y]=toS(r.x,r.y);X.fillStyle=hexA('#e3b505',.25);X.fillRect(x,y,r.w*z,r.h*z);X.strokeStyle=P.sel;X.lineWidth=2;X.setLineDash([5,4]);X.strokeRect(x,y,r.w*z,r.h*z);X.setLineDash([]);label(`${r.w*5} × ${r.h*5} ft`,x+r.w*z/2,y+r.h*z/2,13,P.ink)}
+  if(duct){const pts=duct.pts.slice();if(hov)pts.push(ductPt(hov,window.event&&window.event.shiftKey));drawDuct({pts},false,true)}
   if(hov&&!act){if(['wall','door','window'].includes(tool)){const[x,y]=toS(Math.round(hov.x),Math.round(hov.y));X.fillStyle=P.sel;X.beginPath();X.arc(x,y,4,0,7);X.fill()}
-    else if(['area','enemy','route'].includes(tool)){const[x,y]=toS(Math.floor(hov.x),Math.floor(hov.y));X.strokeStyle=P.sel;X.lineWidth=2;X.strokeRect(x+1,y+1,z-2,z-2)}}
+    else if(['area','enemy','pc','npc','route','duct','camera'].includes(tool)){const[x,y]=toS(Math.floor(hov.x),Math.floor(hov.y));X.strokeStyle=P.sel;X.lineWidth=2;X.strokeRect(x+1,y+1,z-2,z-2)}}
 }
 function norm(a){return{x:Math.min(a.x1,a.x2),y:Math.min(a.y1,a.y2),w:Math.abs(a.x2-a.x1)+1,h:Math.abs(a.y2-a.y1)+1}}
+function ductPt(w,straight){let p={x:Math.floor(w.x),y:Math.floor(w.y)};if(straight&&duct&&duct.pts.length){const l=duct.pts[duct.pts.length-1];if(Math.abs(p.x-l.x)>Math.abs(p.y-l.y))p.y=l.y;else p.x=l.x}return p}
+function finishDuct(){if(!duct)return;const d=duct;duct=null;if(d.pts.length<2){draw();return}commit();const o={id:uid(),name:'Air duct',pts:d.pts,notes:'',hidden:true};S.ducts.push(o);sel={k:'duct',id:o.id};showTab('details');changed();focusName()}
 
 let tt;function flash(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2600)}
 function pos(ev){const r=C.getBoundingClientRect();return[ev.clientX-r.left,ev.clientY-r.top]}
@@ -258,19 +361,25 @@ C.addEventListener('pointerdown',ev=>{
   if(ev.button!==0)return;
   if(tool==='wall'||tool==='door'||tool==='window')act={k:'seg',x1:gx,y1:gy,x2:gx,y2:gy};
   else if(tool==='area')act={k:'area',x1:cx,y1:cy,x2:cx,y2:cy};
-  else if(tool==='enemy'){commit();const n=S.enemies.length;const e={id:uid(),name:'Enemy '+(n+1),color:COLORS[n%COLORS.length],x:cx,y:cy,speed:30,hidden:true,notes:'',route:[],trail:[]};S.enemies.push(e);sel={k:'enemy',id:e.id};changed();focusName()}
-  else if(tool==='route'){const h=hit(w);if(h&&h.k==='enemy'&&(!sel||sel.id!==h.id)){sel=h;renderSide();draw();return}
-    const e=selEnemy();if(!e){flash('Select an enemy first, then click squares to plan its route.');return}
-    commit();e.route.push({x:cx,y:cy});changed()}
+  else if(tool==='duct'){const p=ductPt(w,ev.shiftKey);if(!duct)duct={pts:[p]};else{const l=duct.pts[duct.pts.length-1];if(l.x===p.x&&l.y===p.y)finishDuct();else duct.pts.push(p)}draw()}
+  else if(tool==='camera'){commit();const o={id:uid(),name:'Camera '+(S.cams.length+1),x:cx,y:cy,dir:180,fov:90,range:30,color:'#d6127e',hidden:true};S.cams.push(o);sel={k:'cam',id:o.id};showTab('details');changed();focusName()}
+  else if(tool==='enemy'||tool==='pc'||tool==='npc'){commit();const n=S.cr.filter(c=>c.side===tool).length;const o=mkCr(tool,cx,cy,{name:SIDE[tool]+' '+(n+1),color:PAL[tool][n%PAL[tool].length],init:S.cr.length?Math.min(...S.cr.map(c=>c.init)):10});S.cr.push(o);sel={k:'cr',id:o.id};showTab('details');changed();focusName()}
+  else if(tool==='route'){const h=hit(w);if(h&&h.k==='cr'&&(!sel||sel.id!==h.id)){sel=h;renderSide();draw();return}
+    const c=selCr();if(!c){flash('Select a token first, then click squares to plan its route.');return}
+    commit();c.route.push({x:cx,y:cy});changed()}
   else if(tool==='erase'){act={k:'erase',done:false};eraseAt(w)}
-  else{const h=hit(w);sel=h;
-    if(h&&h.k==='enemy'){const e=find(h);act={k:'moveE',e,start:{x:e.x,y:e.y},snap:JSON.stringify(S),moved:false}}
-    else if(h&&h.k==='area'){const a=find(h);act={k:'moveA',a,sx:cx,sy:cy,ax:a.x,ay:a.y,snap:JSON.stringify(S),moved:false}}
-    else if(h&&h.k==='seg')act={k:'seg1',s:find(h),sx,sy};
+  else{const h=hit(w);
+    if(h&&h.k==='aim'){act={k:'aim',c:find({k:'cam',id:h.id}),snap:JSON.stringify(S),moved:false};return}
+    sel=h;
+    if(h&&h.k==='cr'){const c=find(h);act={k:'moveC',c,snap:JSON.stringify(S),moved:false};if(tab==='map')showTab('details')}
+    else if(h&&(h.k==='area'||h.k==='cam')){const o=find(h);act={k:'moveO',o,sx:cx,sy:cy,ax:o.x,ay:o.y,snap:JSON.stringify(S),moved:false};if(tab!=='details')showTab('details')}
+    else if(h&&h.k==='seg'){act={k:'seg1',s:find(h)};if(tab!=='details')showTab('details')}
+    else if(h&&h.k==='duct'){if(tab!=='details')showTab('details');pan()}
     else pan();
     renderSide();draw()}
 });
-function eraseAt(w){const h=hit(w);if(!h)return;if(!act.done){commit();act.done=true}remove(h);changed()}
+function eraseAt(w){const h=hit(w);if(!h||h.k==='aim')return;if(!act.done){commit();act.done=true}remove(h);changed()}
+function snapOnce(a){if(!a.moved){hist.push(a.snap);if(hist.length>150)hist.shift();fut=[];a.moved=true}}
 C.addEventListener('pointermove',ev=>{
   const[sx,sy]=pos(ev),w=toW(sx,sy);hov=w;
   $('coord').textContent=`${Math.floor(w.x)*5} ft, ${Math.floor(w.y)*5} ft`;
@@ -278,8 +387,9 @@ C.addEventListener('pointermove',ev=>{
     if(act.k==='pan'){const dx=sx-act.sx,dy=sy-act.sy;if(Math.abs(dx)+Math.abs(dy)>3)act.moved=true;V.ox=act.ox+dx;V.oy=act.oy+dy}
     else if(act.k==='seg'){let gx=Math.round(w.x),gy=Math.round(w.y);if(ev.shiftKey){if(Math.abs(gx-act.x1)>Math.abs(gy-act.y1))gy=act.y1;else gx=act.x1}act.x2=gx;act.y2=gy}
     else if(act.k==='area'){act.x2=Math.floor(w.x);act.y2=Math.floor(w.y)}
-    else if(act.k==='moveE'){const cx=Math.floor(w.x),cy=Math.floor(w.y);if(cx!==act.e.x||cy!==act.e.y){if(!act.moved){hist.push(act.snap);fut=[];act.moved=true}act.e.x=cx;act.e.y=cy}}
-    else if(act.k==='moveA'){const dx=Math.floor(w.x)-act.sx,dy=Math.floor(w.y)-act.sy;if((dx||dy)&&!act.moved){hist.push(act.snap);fut=[];act.moved=true}act.a.x=act.ax+dx;act.a.y=act.ay+dy}
+    else if(act.k==='moveC'){const t={x:Math.floor(w.x),y:Math.floor(w.y)};if(t.x!==act.c.x||t.y!==act.c.y){snapOnce(act);walk(act.c,steps(act.c,t));renderSide()}}
+    else if(act.k==='moveO'){const dx=Math.floor(w.x)-act.sx,dy=Math.floor(w.y)-act.sy;if(dx||dy)snapOnce(act);act.o.x=act.ax+dx;act.o.y=act.ay+dy}
+    else if(act.k==='aim'){const c=act.c,a=Math.atan2(w.y-c.y-.5,w.x-c.x-.5)*180/Math.PI;snapOnce(act);c.dir=Math.round(((a+90)%360+360)%360/5)*5%360;syncCam(c)}
     else if(act.k==='erase')eraseAt(w);
   }
   draw();
@@ -287,77 +397,122 @@ C.addEventListener('pointermove',ev=>{
 C.addEventListener('pointerleave',()=>{hov=null;if(!act)draw()});
 function up(){
   if(!act)return;const a=act;act=null;
-  if(a.k==='seg'&&(a.x1!==a.x2||a.y1!==a.y2)){commit();const s={id:uid(),type:tool,x1:a.x1,y1:a.y1,x2:a.x2,y2:a.y2,open:false};S.walls.push(s);changed();return}
-  if(a.k==='area'){const r=norm(a);commit();const ar={id:uid(),name:'Area',color:'#e3b505',...r};S.areas.push(ar);sel={k:'area',id:ar.id};changed();focusName();return}
+  if(a.k==='seg'&&(a.x1!==a.x2||a.y1!==a.y2)){commit();S.walls.push({id:uid(),type:tool,x1:a.x1,y1:a.y1,x2:a.x2,y2:a.y2,open:false});changed();return}
+  if(a.k==='area'){const r=norm(a);commit();const ar={id:uid(),name:'Area',color:'#e3b505',...r};S.areas.push(ar);sel={k:'area',id:ar.id};showTab('details');changed();focusName();return}
   if(a.k==='seg1'&&a.s.type==='door'){commit();a.s.open=!a.s.open;changed();return}
-  if(a.k==='pan'&&a.right&&!a.moved&&tool==='route'){const e=selEnemy();if(e&&e.route.length){commit();e.route.pop();changed();return}}
-  if(a.k==='moveE'&&a.moved){a.e.trail.push(a.start);changed();return}
-  if(a.k==='moveA'&&a.moved){changed();return}
+  if(a.k==='pan'&&a.right&&!a.moved&&tool==='route'){const c=selCr();if(c&&c.route.length){commit();c.route.pop();changed();return}}
+  if(a.moved&&(a.k==='moveC'||a.k==='moveO'||a.k==='aim')){changed();return}
   draw();
 }
 C.addEventListener('pointerup',up);C.addEventListener('pointercancel',up);
 C.addEventListener('wheel',ev=>{ev.preventDefault();const[sx,sy]=pos(ev),w=toW(sx,sy);V.z=Math.max(8,Math.min(120,V.z*Math.exp(-ev.deltaY*.0015)));V.ox=sx-w.x*V.z;V.oy=sy-w.y*V.z;draw()},{passive:false});
 
-function fit(){const xs=[],ys=[];S.walls.forEach(s=>{xs.push(s.x1,s.x2);ys.push(s.y1,s.y2)});S.areas.forEach(a=>{xs.push(a.x,a.x+a.w);ys.push(a.y,a.y+a.h)});
-  S.enemies.forEach(e=>{xs.push(e.x,e.x+1);ys.push(e.y,e.y+1);e.route.forEach(p=>{xs.push(p.x,p.x+1);ys.push(p.y,p.y+1)})});
+function fit(){const xs=[],ys=[];const add=(x,y,w=1,h=1)=>{xs.push(x,x+w);ys.push(y,y+h)};
+  S.walls.forEach(s=>add(s.x1,s.y1,s.x2-s.x1,s.y2-s.y1));S.areas.forEach(a=>add(a.x,a.y,a.w,a.h));S.cams.forEach(c=>add(c.x,c.y));S.ducts.forEach(d=>d.pts.forEach(p=>add(p.x,p.y)));
+  S.cr.forEach(c=>{add(c.x,c.y);c.route.forEach(p=>add(p.x,p.y))});
   const W=wrap.clientWidth,H=wrap.clientHeight;if(!xs.length){V={ox:20,oy:20,z:30};draw();return}
   const mnx=Math.min(...xs)-1,mxx=Math.max(...xs)+1,mny=Math.min(...ys)-1,mxy=Math.max(...ys)+2;
   V.z=Math.max(8,Math.min(60,Math.min(W/(mxx-mnx),(H-30)/(mxy-mny))));V.ox=(W-(mxx-mnx)*V.z)/2-mnx*V.z;V.oy=(H-30-(mxy-mny)*V.z)/2-mny*V.z;draw()}
 
-function setTool(t){tool=t;document.querySelectorAll('.tools .tb').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));$('hint').textContent=HINTS[t];C.style.cursor=t==='pan'?'grab':t==='select'?'default':'crosshair';draw()}
-$('tools').innerHTML=TOOLS.map(([t,n,k])=>{const sw=t==='wall'?'<i class="sw"></i>':t==='door'?'<i class="sw" style="color:var(--door)"></i>':t==='window'?'<i class="sw" style="color:var(--window)"></i>':'';return `<button class="tb" data-t="${t}" title="${n} (${k})">${sw}${n} <kbd>${k}</kbd></button>`}).join('');
+function setTool(t){if(duct&&t!=='duct')finishDuct();tool=t;document.querySelectorAll('.tools .tb').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));$('hint').textContent=HINTS[t];C.style.cursor=t==='pan'?'grab':t==='select'?'default':'crosshair';draw()}
+const ICON={wall:'<i class="sw"></i>',door:'<i class="sw" style="color:var(--door)"></i>',window:'<i class="sw" style="color:var(--window)"></i>',duct:'<i class="sw" style="color:var(--duct);height:6px"></i>',camera:'<i class="ic" style="color:#d6127e;border-radius:2px"></i>',enemy:'<i class="ic" style="color:#c8282d;border-radius:50%"></i>',pc:'<i class="ic" style="color:#2a6fdb;border-radius:3px"></i>',npc:'<i class="ic" style="color:#d97706;transform:rotate(45deg) scale(.8)"></i>'};
+$('tools').innerHTML=TOOLS.map(t=>t?`<button class="tb" data-t="${t[0]}" title="${t[1]} (${t[2]})">${ICON[t[0]]||''}${t[1]}</button>`:'<span class="gap"></span>').join('');
 $('tools').addEventListener('click',e=>{const b=e.target.closest('.tb');if(b)setTool(b.dataset.t)});
 
-function nextRound(){commit();S.enemies.forEach(e=>{const per=Math.floor(e.speed/5);if(per<1||!e.route.length)return;const{path,ends}=expand(e);const n=Math.min(per,path.length);if(!n)return;
-  e.trail.push({x:e.x,y:e.y});path.slice(0,n-1).forEach(p=>e.trail.push(p));e.x=path[n-1].x;e.y=path[n-1].y;e.route=e.route.filter((w,k)=>ends[k]>n);if(e.trail.length>300)e.trail.splice(0,e.trail.length-300)});
-  S.round++;changed()}
+function startTurn(c){S.turn=c.id;c.usedA=0;c.usedB=0;c.moved=0;c.done=false}
+function nextTurn(){commit();const cur=S.cr.find(c=>c.id===S.turn);if(cur)cur.done=true;const nx=order().find(c=>!c.done);
+  if(nx){startTurn(nx);sel={k:'cr',id:nx.id}}else{S.turn=null;flash('Everyone has had a turn. Press New round.')}changed()}
+function newRound(){commit();S.round++;S.cr.forEach(c=>{c.done=false;c.usedA=0;c.usedB=0;c.moved=0});const f=order()[0];S.turn=f?f.id:null;if(f)sel={k:'cr',id:f.id};changed()}
+function stepRoute(c){const left=Math.max(0,Math.floor((c.speed-c.moved)/5)),path=expand(c),n=Math.min(left,path.length);if(!n){flash(path.length?'No movement left this turn.':'No route planned.');return}commit();walk(c,path.slice(0,n));changed()}
 
+function showTab(t){tab=t;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));['turns','details','map'].forEach(k=>$('p-'+k).hidden=k!==t);renderSide()}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.tab)});
 function focusName(){setTimeout(()=>{const f=$('f-name');if(f){f.focus();f.select()}},0)}
-function renderList(){
+const boxes=(n,used,kind,id)=>Array.from({length:n},(_,i)=>`<button class="box ${kind}" data-a="${kind}" data-i="${i}" aria-pressed="${i<used}" aria-label="${kind==='a'?'Action':'Bonus action'} ${i+1}"></button>`).join('');
+function renderTurns(){
   $('rnum').textContent=S.round;
-  $('elist').innerHTML=S.enemies.length?S.enemies.map(e=>{const ft=expand(e).path.length*5;return `<li><button data-id="${esc(e.id)}" class="${sel&&sel.id===e.id?'on':''}"><i class="dot" style="background:${esc(e.color)}"></i><span>${esc(e.name)}</span><span class="tag">${e.hidden?'hidden':'seen'}${ft?' · '+ft+' ft to go':''}</span></button></li>`}).join(''):'<li class="empty">No enemies yet. Pick Enemy and click the map.</li>';
+  const o=order(),left=s=>o.filter(c=>c.side===s&&!c.done).length;
+  $('left').textContent=o.length?`Still to go: ${left('pc')} player${left('pc')===1?'':'s'}, ${left('npc')} NPC${left('npc')===1?'':'s'}, ${left('enemy')} enem${left('enemy')===1?'y':'ies'}`:'';
+  $('next').textContent=S.turn?'Next turn':(o.some(c=>!c.done)?'Start turns':'Next turn');
+  $('tlist').innerHTML=o.length?o.map(c=>{const cur=S.turn===c.id,over=c.moved>c.speed;return `<li class="trow ${c.done?'done':''} ${cur?'cur':''} ${sel&&sel.id===c.id?'sel':''}" data-id="${esc(c.id)}">
+    <div class="tl1"><input class="init" type="number" data-f="init" value="${c.init}" aria-label="Initiative"><i class="tok ${c.side}" style="background:${esc(c.color)}"></i><button class="nm" data-a="sel" title="Show on map">${esc(c.name)}</button><span class="tag ${cur?'now':''}">${cur?'Now':SIDE[c.side]+(c.hidden?' · hidden':'')}</span><button class="donebtn" data-a="done" aria-pressed="${c.done}">${c.done?'Done':'Ready'}</button></div>
+    <div class="tl2"><span class="hp"><button class="mini" data-a="hp-" aria-label="Lose 1 HP">−</button><input type="number" data-f="hp" value="${c.hp}" aria-label="Hit points"><span class="${c.hp<=0?'hpz':''}">/ ${c.hpMax}</span><button class="mini" data-a="hp+" aria-label="Gain 1 HP">+</button></span>
+    ${c.act?`<span class="boxes">${boxes(c.act,c.usedA,'a')}</span>`:''}${c.bon?`<span class="boxes">${boxes(c.bon,c.usedB,'b')}</span>`:''}<span class="mv ${over?'over':''}">${c.moved}/${c.speed} ft</span></div></li>`}).join(''):'<li class="empty">No tokens yet. Pick Enemy, Player or NPC and click the map.</li>';
 }
-$('elist').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;sel={k:'enemy',id:b.dataset.id};renderSide();draw()});
-function renderSide(){
-  renderList();const o=find(sel),p=$('selp');
-  if(!o){p.innerHTML='<p class="empty">Nothing selected. Use Select and click a token, area, wall, door or window.</p>';return}
-  if(sel.k==='enemy'){const{path}=expand(o),per=Math.floor(o.speed/5),rounds=per?Math.ceil(path.length/per):0;
-    p.innerHTML=`<div class="card"><div class="two"><div><label for="f-name">Name</label><input type="text" id="f-name" value="${esc(o.name)}"></div><div><label for="f-color">Colour</label><input type="color" id="f-color" value="${esc(o.color)}"></div></div>
-    <label for="f-speed">Speed (ft per round)</label><input type="number" id="f-speed" min="0" step="5" value="${o.speed}">
-    <label class="check" style="margin-top:10px"><input type="checkbox" id="f-hidden" ${o.hidden?'checked':''}> Hidden from players</label>
+$('tlist').addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b)return;const c=S.cr.find(x=>x.id===b.closest('.trow').dataset.id);if(!c)return;const a=b.dataset.a;
+  if(a==='sel'){sel={k:'cr',id:c.id};renderSide();draw();return}
+  if(a==='done'){if(!c.done&&S.turn===c.id){nextTurn();return}commit();c.done=!c.done;if(!c.done&&S.turn===null)S.turn=null;changed();return}
+  commit();
+  if(a==='hp-')c.hp=c.hp-1;if(a==='hp+')c.hp=Math.min(c.hpMax,c.hp+1);
+  if(a==='a'||a==='b'){const k=a==='a'?'usedA':'usedB',i=+b.dataset.i;c[k]=i<c[k]?i:i+1}
+  changed()});
+$('tlist').addEventListener('focusin',ev=>{if(ev.target.matches('input'))commit()});
+$('tlist').addEventListener('change',ev=>{const f=ev.target.dataset.f;if(!f)return;const c=S.cr.find(x=>x.id===ev.target.closest('.trow').dataset.id);if(!c)return;c[f]=parseInt(ev.target.value)||0;changed()});
+
+function syncCam(c){['dir','fov','range'].forEach(k=>{const r=$('f-'+k),n=$('f-'+k+'n');if(r)r.value=c[k];if(n)n.textContent=c[k]+(k==='range'?' ft':'°')})}
+function renderDetails(){
+  const o=find(sel),p=$('selp');
+  if(!o){p.innerHTML='<p class="empty">Nothing selected. Use Select and click a token, camera, duct, area, wall, door or window.</p>';return}
+  const color=`<div><label for="f-color">Colour</label><input type="color" id="f-color" value="${esc(o.color||'#000000')}"></div>`;
+  const hidden=`<label class="check" style="margin-top:10px"><input type="checkbox" id="f-hidden" ${o.hidden?'checked':''}> Hidden from players</label>`;
+  const del='<button class="btn warn" id="f-del">Delete</button>';
+  if(sel.k==='cr'){const path=expand(o),per=Math.floor(o.speed/5),left=Math.max(0,Math.floor((o.speed-o.moved)/5));
+    const arrive=!path.length?'':path.length<=left?`this turn (round ${S.round})`:per?`round ${S.round+Math.ceil((path.length-left)/per)}`:'never (speed is 0)';
+    p.innerHTML=`<div class="card"><div class="two"><div><label for="f-name">Name</label><input type="text" id="f-name" value="${esc(o.name)}"></div>${color}</div>
+    <div class="g2"><div><label for="f-side">Type</label><select id="f-side">${Object.keys(SIDE).map(s=>`<option value="${s}" ${o.side===s?'selected':''}>${SIDE[s]}</option>`).join('')}</select></div><div><label for="f-init">Initiative</label><input type="number" id="f-init" value="${o.init}"></div>
+    <div><label for="f-hp">Hit points</label><input type="number" id="f-hp" value="${o.hp}"></div><div><label for="f-hpMax">Max HP</label><input type="number" id="f-hpMax" min="0" value="${o.hpMax}"></div>
+    <div><label for="f-act">Actions per turn</label><input type="number" id="f-act" min="0" max="10" value="${o.act}"></div><div><label for="f-bon">Bonus actions</label><input type="number" id="f-bon" min="0" max="10" value="${o.bon}"></div>
+    <div><label for="f-speed">Speed (ft)</label><input type="number" id="f-speed" min="0" step="5" value="${o.speed}"></div><div><label for="f-moved">Moved this turn</label><input type="number" id="f-moved" min="0" step="5" value="${o.moved}"></div></div>
+    ${o.side!=='pc'?hidden:''}
     <label for="f-notes">Notes</label><textarea id="f-notes">${esc(o.notes||'')}</textarea>
-    <p class="meta">${o.route.length?`Route: ${o.route.length} stop${o.route.length>1?'s':''}, ${path.length*5} ft. Arrives end of round ${S.round+rounds-1>=S.round?S.round+rounds-1:S.round}${rounds?'':' (speed is 0)'}.`:'No route. Pick Route (R) and click squares to plan one.'}<br>Square ${String.fromCharCode(65+((o.x%26)+26)%26)}${o.y+1} · ${o.x*5} ft, ${o.y*5} ft</p>
-    <div class="row"><button class="btn" id="f-route">Plan route</button><button class="btn" id="f-croute">Clear route</button><button class="btn" id="f-ctrail">Clear trail</button><button class="btn warn" id="f-del">Delete</button></div></div>`;
-    bind('f-name','name');bind('f-color','color');bind('f-notes','notes');bind('f-speed','speed',v=>Math.max(0,+v||0));
-    $('f-hidden').onchange=e=>{commit();o.hidden=e.target.checked;changed()};
-    $('f-route').onclick=()=>setTool('route');
+    <p class="meta">${o.route.length?`Route: ${o.route.length} stop${o.route.length>1?'s':''}, ${path.length*5} ft. Arrives ${arrive}.`:'No route. Pick Route (R) and click squares to plan one.'}<br>${o.x*5} ft, ${o.y*5} ft from the map corner.</p>
+    <div class="row"><button class="btn" id="f-route">Plan route</button><button class="btn" id="f-step" title="Move along the route using the movement left this turn">Move along route</button><button class="btn" id="f-croute">Clear route</button><button class="btn" id="f-ctrail">Clear trail</button>${del}</div></div>`;
+    bind('f-name','name');bind('f-color','color');bind('f-notes','notes');
+    ['init','hp','hpMax','act','bon','speed','moved'].forEach(k=>bind('f-'+k,k,v=>{const n=parseInt(v)||0;return k==='init'||k==='hp'?n:Math.max(0,k==='act'||k==='bon'?Math.min(10,n):n)}));
+    $('f-side').onchange=e=>{commit();o.side=e.target.value;if(o.side==='pc')o.hidden=false;changed()};
+    $('f-route').onclick=()=>setTool('route');$('f-step').onclick=()=>stepRoute(o);
     $('f-croute').onclick=()=>{commit();o.route=[];changed()};$('f-ctrail').onclick=()=>{commit();o.trail=[];changed()};
+  }else if(sel.k==='cam'){
+    p.innerHTML=`<div class="card"><div class="two"><div><label for="f-name">Name</label><input type="text" id="f-name" value="${esc(o.name)}"></div>${color}</div>
+    <label for="f-range">How far it sees: <b id="f-rangen"></b></label><input type="range" id="f-range" min="5" max="200" step="5">
+    <label for="f-fov">Field of view: <b id="f-fovn"></b></label><input type="range" id="f-fov" min="10" max="360" step="5">
+    <label for="f-dir">Facing (0° is up): <b id="f-dirn"></b></label><input type="range" id="f-dir" min="0" max="355" step="5">
+    ${hidden}<p class="meta">Drag the purple handle on the map to aim. Walls and closed doors block the view; windows and open doors don't.</p><div class="row">${del}</div></div>`;
+    bind('f-name','name');bind('f-color','color');syncCam(o);
+    ['range','fov','dir'].forEach(k=>{const el=$('f-'+k);el.addEventListener('pointerdown',()=>commit());el.addEventListener('keydown',()=>commit(),{once:true});el.addEventListener('input',()=>{o[k]=+el.value;syncCam(o);save();draw()})});
+  }else if(sel.k==='duct'){let L=0;for(let i=1;i<o.pts.length;i++)L+=cheb(o.pts[i-1],o.pts[i]);
+    p.innerHTML=`<div class="card"><label for="f-name">Name</label><input type="text" id="f-name" value="${esc(o.name)}">
+    <label for="f-notes">Notes</label><textarea id="f-notes">${esc(o.notes||'')}</textarea>${hidden}
+    <p class="meta">${o.pts.length} points, about ${L*5} ft long. Vents at both ends.</p><div class="row">${del}</div></div>`;
+    bind('f-name','name');bind('f-notes','notes');
   }else if(sel.k==='area'){
-    p.innerHTML=`<div class="card"><div class="two"><div><label for="f-name">Name</label><input type="text" id="f-name" value="${esc(o.name)}"></div><div><label for="f-color">Colour</label><input type="color" id="f-color" value="${esc(o.color)}"></div></div>
-    <p class="meta">${o.w*5} × ${o.h*5} ft. Drag it with Select to move it.</p><div class="row"><button class="btn warn" id="f-del">Delete</button></div></div>`;
+    p.innerHTML=`<div class="card"><div class="two"><div><label for="f-name">Name</label><input type="text" id="f-name" value="${esc(o.name)}"></div>${color}</div>
+    <p class="meta">${o.w*5} × ${o.h*5} ft. Drag it with Select to move it.</p><div class="row">${del}</div></div>`;
     bind('f-name','name');bind('f-color','color');
   }else{
     p.innerHTML=`<div class="card"><label for="f-type">Type</label><select id="f-type">${['wall','door','window'].map(t=>`<option ${o.type===t?'selected':''}>${t}</option>`).join('')}</select>
     ${o.type==='door'?`<label class="check" style="margin-top:10px"><input type="checkbox" id="f-open" ${o.open?'checked':''}> Open</label>`:''}
-    <p class="meta">${Math.round(Math.hypot(o.x2-o.x1,o.y2-o.y1)*5)} ft long.</p><div class="row"><button class="btn warn" id="f-del">Delete</button></div></div>`;
+    <p class="meta">${Math.round(Math.hypot(o.x2-o.x1,o.y2-o.y1)*5)} ft long.</p><div class="row">${del}</div></div>`;
     $('f-type').onchange=e=>{commit();o.type=e.target.value;changed()};
     if($('f-open'))$('f-open').onchange=e=>{commit();o.open=e.target.checked;changed()};
   }
+  if($('f-hidden'))$('f-hidden').onchange=e=>{commit();o.hidden=e.target.checked;changed()};
   $('f-del').onclick=()=>{commit();remove(sel);changed()};
-  function bind(id,key,f=v=>v){const el=$(id);el.addEventListener('focus',()=>commit());el.addEventListener('input',()=>{o[key]=f(el.value);save();renderList();draw()});el.addEventListener('change',()=>renderSide())}
+  function bind(id,key,f=v=>v){const el=$(id);el.addEventListener('focus',()=>commit());el.addEventListener('input',()=>{o[key]=f(el.value);save();renderTurns();draw()});el.addEventListener('change',()=>renderDetails())}
 }
+function renderSide(){renderTurns();if(tab==='details')renderDetails()}
 
-$('next').onclick=nextRound;$('undo').onclick=undo;$('redo').onclick=redo;$('fit').onclick=fit;
-$('pview').onchange=e=>{player=e.target.checked;if(player&&selEnemy()&&selEnemy().hidden)sel=null;renderSide();draw()};
+$('next').onclick=nextTurn;$('newround').onclick=newRound;$('undo').onclick=undo;$('redo').onclick=redo;$('fit').onclick=fit;
+$('pview').onchange=e=>{player=e.target.checked;if(player&&sel&&find(sel)&&find(sel).hidden)sel=null;renderSide();draw()};
 let armed=false;$('clear').onclick=()=>{const b=$('clear');if(!armed){armed=true;b.textContent='Click again to clear';setTimeout(()=>{armed=false;b.textContent='Clear map'},3000);return}
-  armed=false;b.textContent='Clear map';commit();S={round:1,walls:[],areas:[],enemies:[]};sel=null;changed();flash('Map cleared. Ctrl+Z brings it back.')};
+  armed=false;b.textContent='Clear map';commit();S={v:2,round:1,turn:null,walls:[],areas:[],ducts:[],cams:[],cr:[]};sel=null;changed();flash('Map cleared. Ctrl+Z brings it back.')};
 const M=$('modal');
-$('saveload').onclick=()=>{$('mtext').value=JSON.stringify(S,null,1);$('merr').textContent='';M.hidden=false};
+$('saveload').onclick=()=>{$('mtext').value=JSON.stringify(S);$('merr').textContent='';M.hidden=false};
 $('mclose').onclick=()=>M.hidden=true;M.addEventListener('click',e=>{if(e.target===M)M.hidden=true});
-function loadText(t){try{const s=JSON.parse(t);if(!valid(s))throw 0;s.round=s.round||1;commit();S=s;sel=null;changed();fit();M.hidden=true;flash('Map loaded.')}catch(e){$('merr').textContent='That text is not a saved map from this tracker.'}}
+function loadText(t){try{const s=migrate(JSON.parse(t));if(!s)throw 0;commit();S=s;sel=null;changed();fit();M.hidden=true;flash('Map loaded.')}catch(e){$('merr').textContent='That text is not a saved map from this tracker.'}}
 $('mload').onclick=()=>loadText($('mtext').value);
-$('mfile').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(loadText);e.target.value=''};
-$('mdown').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='enemy-map.json';document.body.appendChild(a);a.click();a.remove()}catch(e){}$('merr').textContent='If no file appeared, copy the text above instead.'};
+$('mcopy').onclick=()=>{const t=$('mtext');t.select();Promise.resolve().then(()=>navigator.clipboard.writeText(t.value)).then(()=>$('merr').textContent='Copied.',()=>$('merr').textContent='Select the text and copy it with Ctrl+C.')};
+$('mfile').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{$('mtext').value=t;loadText(t)});e.target.value=''};
 
 addEventListener('keydown',e=>{
   if(e.target.closest('input,textarea,select')||!M.hidden)return;
@@ -366,10 +521,12 @@ addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();redo();return}
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   if(k===' '){space=true;C.style.cursor='grab';e.preventDefault();return}
+  if(k==='enter'&&duct){finishDuct();return}
   if((k==='delete'||k==='backspace')&&sel){e.preventDefault();commit();remove(sel);changed();return}
-  if(k==='escape'){act=null;sel=null;renderSide();draw();return}
+  if(k==='escape'){if(duct){duct=null;draw();return}act=null;sel=null;renderSide();draw();return}
   if(k==='f'){fit();return}
-  const t=TOOLS.find(x=>x[2].toLowerCase()===k);if(t)setTool(t[0]);
+  if(k==='t'){nextTurn();return}
+  const t=TOOLS.find(x=>x&&x[2].toLowerCase()===k);if(t)setTool(t[0]);
 });
 addEventListener('keyup',e=>{if(e.key===' '){space=false;setTool(tool)}});
 
@@ -378,7 +535,8 @@ palette();
 const mq=matchMedia('(prefers-color-scheme: dark)');const repaint=()=>{palette();draw()};
 mq.addEventListener&&mq.addEventListener('change',repaint);new MutationObserver(repaint).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','class']});
 const ro=new ResizeObserver(()=>draw());ro.observe(wrap);
-setTool('select');renderSide();fit();
+sel=S.turn?{k:'cr',id:S.turn}:null;
+setTool('select');showTab('turns');fit();
 document.fonts&&document.fonts.ready.then(()=>draw());
 }
 </script>
