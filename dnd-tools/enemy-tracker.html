@@ -92,7 +92,12 @@ h2{margin:0 0 8px;font-size:16px;font-weight:800}
 .donebtn{min-height:32px;padding:0 10px;border-radius:7px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:13px;font-weight:700}
 .donebtn[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 .tl2{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:13px;padding-left:54px}
-.hp{display:flex;align-items:center;gap:3px}
+.hp{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.hpv,.hpd{display:flex;align-items:center;gap:4px}
+.hpv{font-weight:700}
+.hpd .amt{width:52px}
+.mini.dmg{color:#fff;background:#c8282d;border-color:#c8282d;font-weight:800}
+.mini.heal{color:#fff;background:#1f9d55;border-color:#1f9d55;font-weight:800}
 .hp input{width:44px;font-size:15px;text-align:center;padding:3px 2px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
 .mini{width:26px;height:26px;border-radius:6px;border:1px solid var(--line);background:var(--bg);cursor:pointer;padding:0;line-height:1}
 .boxes{display:flex;align-items:center;gap:3px}
@@ -436,17 +441,17 @@ function renderTurns(){
   $('next').textContent=S.turn?'Next turn':(o.some(c=>!c.done)?'Start turns':'Next turn');
   $('tlist').innerHTML=o.length?o.map(c=>{const cur=S.turn===c.id,over=c.moved>c.speed;return `<li class="trow ${c.done?'done':''} ${cur?'cur':''} ${sel&&sel.id===c.id?'sel':''}" data-id="${esc(c.id)}">
     <div class="tl1"><input class="init" type="number" data-f="init" value="${c.init}" aria-label="Initiative"><i class="tok ${c.side}" style="background:${esc(c.color)}"></i><button class="nm" data-a="sel" title="Show on map">${esc(c.name)}</button><span class="tag ${cur?'now':''}">${cur?'Now':SIDE[c.side]+(c.hidden?' · hidden':'')}</span><button class="donebtn" data-a="done" aria-pressed="${c.done}">${c.done?'Done':'Ready'}</button></div>
-    <div class="tl2"><span class="hp"><button class="mini" data-a="hp-" aria-label="Lose 1 HP">−</button><input type="number" data-f="hp" value="${c.hp}" aria-label="Hit points"><span class="${c.hp<=0?'hpz':''}">/ ${c.hpMax}</span><button class="mini" data-a="hp+" aria-label="Gain 1 HP">+</button></span>
+    <div class="tl2"><span class="hp"><span class="hpv"><input type="number" data-f="hp" value="${c.hp}" aria-label="Current hit points"><span class="${c.hp<=0?'hpz':''}">/ ${c.hpMax} HP</span></span><span class="hpd"><button class="mini dmg" data-a="hp-" title="Take this much damage" aria-label="Subtract amount from HP">−</button><input type="number" class="amt" min="0" placeholder="0" aria-label="Amount of HP to add or subtract"><button class="mini heal" data-a="hp+" title="Heal this much" aria-label="Add amount to HP">+</button></span></span>
     ${c.act?`<span class="boxes">${boxes(c.act,c.usedA,'a')}</span>`:''}${c.bon?`<span class="boxes">${boxes(c.bon,c.usedB,'b')}</span>`:''}<span class="mv ${over?'over':''}">${c.moved}/${c.speed} ft</span></div></li>`}).join(''):'<li class="empty">No tokens yet. Pick Enemy, Player or NPC and click the map.</li>';
 }
 $('tlist').addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b)return;const c=S.cr.find(x=>x.id===b.closest('.trow').dataset.id);if(!c)return;const a=b.dataset.a;
   if(a==='sel'){sel={k:'cr',id:c.id};renderSide();draw();return}
   if(a==='done'){if(!c.done&&S.turn===c.id){nextTurn();return}commit();c.done=!c.done;if(!c.done&&S.turn===null)S.turn=null;changed();return}
+  if(a==='hp-'||a==='hp+'){const box=b.closest('.trow').querySelector('.amt'),n=Math.abs(parseInt(box.value)||0);if(!n){box.focus();return}commit();c.hp=a==='hp-'?c.hp-n:Math.min(c.hpMax,c.hp+n);changed();return}
   commit();
-  if(a==='hp-')c.hp=c.hp-1;if(a==='hp+')c.hp=Math.min(c.hpMax,c.hp+1);
   if(a==='a'||a==='b'){const k=a==='a'?'usedA':'usedB',i=+b.dataset.i;c[k]=i<c[k]?i:i+1}
   changed()});
-$('tlist').addEventListener('focusin',ev=>{if(ev.target.matches('input'))commit()});
+$('tlist').addEventListener('focusin',ev=>{if(ev.target.matches('input[data-f]'))commit()});
 $('tlist').addEventListener('change',ev=>{const f=ev.target.dataset.f;if(!f)return;const c=S.cr.find(x=>x.id===ev.target.closest('.trow').dataset.id);if(!c)return;c[f]=parseInt(ev.target.value)||0;changed()});
 
 function syncCam(c){['dir','fov','range'].forEach(k=>{const r=$('f-'+k),n=$('f-'+k+'n');if(r)r.value=c[k];if(n)n.textContent=c[k]+(k==='range'?' ft':'°')})}
