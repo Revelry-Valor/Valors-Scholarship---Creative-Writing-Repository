@@ -245,7 +245,8 @@ function hexA(h,a){const n=parseInt(String(h).slice(1),16)||0;return `rgba(${n>>
 function initials(n){const w=n.trim().split(/\s+/);const last=w[w.length-1];if(w.length>1&&/^\d+$/.test(last))return (w[0][0]||'?').toUpperCase()+last;return ((w[0]||'?')[0]+(w[1]?w[1][0]:'')).toUpperCase()}
 function order(){return S.cr.slice().sort((a,b)=>(b.init-a.init)||((b.side==='pc')-(a.side==='pc'))||a.name.localeCompare(b.name))}
 function consume(c){const i=c.route.findIndex(w=>w.x===c.x&&w.y===c.y);if(i>=0)c.route.splice(0,i+1)}
-function walk(c,path){path.forEach(p=>{c.trail.push({x:c.x,y:c.y});c.moved+=cheb(c,p)*5;c.x=p.x;c.y=p.y;consume(c)});if(c.trail.length>300)c.trail.splice(0,c.trail.length-300)}
+function walk(c,path){path.forEach(p=>{c.trail.push({x:c.x,y:c.y});c.moved+=cheb(c,p)*5;c.x=p.x;c.y=p.y;consume(c)});if(c.trail.length>TRAIL)c.trail.splice(0,c.trail.length-TRAIL)}
+const TRAIL=8; // trail squares kept: 8 squares = 40 ft
 
 function palette(){const p=document.createElement('span');document.body.appendChild(p);
   ['paper','grid','grid5','ink','muted','door','window','duct','accent','sel','now'].forEach(k=>{p.style.color=`var(--${k})`;P[k]=getComputedStyle(p).color});p.remove()}
@@ -323,8 +324,8 @@ function draw(){
   S.ducts.forEach(d=>{if(shownObj(d))drawDuct(d,sel&&sel.id===d.id)});
   S.cams.forEach(c=>{if(shownObj(c))drawCamCone(c)});
   const shown=S.cr.filter(shownObj);
-  shown.forEach(c=>{if(!c.trail.length)return;X.strokeStyle=hexA(c.color,.35);X.lineWidth=Math.max(2,z*.08);X.lineJoin='round';X.beginPath();c.trail.concat([{x:c.x,y:c.y}]).forEach((p,i)=>{const[x,y]=toS(p.x+.5,p.y+.5);i?X.lineTo(x,y):X.moveTo(x,y)});X.stroke();
-    X.fillStyle=hexA(c.color,.35);c.trail.forEach(p=>{const[x,y]=toS(p.x+.5,p.y+.5);X.beginPath();X.arc(x,y,Math.max(2,z*.08),0,7);X.fill()})});
+  shown.forEach(c=>{const tr=c.trail.slice(-TRAIL);if(!tr.length)return;X.strokeStyle=hexA(c.color,.35);X.lineWidth=Math.max(2,z*.08);X.lineJoin='round';X.beginPath();tr.concat([{x:c.x,y:c.y}]).forEach((p,i)=>{const[x,y]=toS(p.x+.5,p.y+.5);i?X.lineTo(x,y):X.moveTo(x,y)});X.stroke();
+    X.fillStyle=hexA(c.color,.35);tr.forEach(p=>{const[x,y]=toS(p.x+.5,p.y+.5);X.beginPath();X.arc(x,y,Math.max(2,z*.08),0,7);X.fill()})});
   if(!player)S.cr.forEach(c=>{if(!c.route.length)return;const path=expand(c),on=sel&&sel.id===c.id;
     X.globalAlpha=on?1:.7;X.strokeStyle=c.color;X.lineWidth=Math.max(2,z*.09);X.setLineDash([z*.25,z*.18]);X.lineJoin='round';X.beginPath();
     [{x:c.x,y:c.y}].concat(path).forEach((p,i)=>{const[x,y]=toS(p.x+.5,p.y+.5);i?X.lineTo(x,y):X.moveTo(x,y)});X.stroke();X.setLineDash([]);
